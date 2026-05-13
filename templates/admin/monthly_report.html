@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% block title %}Monthly Report - MyLibrary{% endblock %}
+{% block content %}
+<div class="page-container">
+  <div class="page-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+    <div>
+      <h1><i class="fa-solid fa-file-invoice"></i> Monthly Report</h1>
+      <p>Report for {{ month_name }} {{ current_year }}</p>
+    </div>
+    <div>
+      <form method="GET" action="{{ url_for('admin_monthly_report') }}" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+        <label style="font-size: 0.82rem; color: var(--text-muted); white-space: nowrap;"><i class="fa-solid fa-calendar"></i> View Report:</label>
+        <select name="month" class="glass-input" style="flex: 0 0 130px;">
+          {% for m_num, m_name in months %}
+            <option value="{{ m_num }}" {% if m_num == current_month %}selected{% endif %}>{{ m_name }}</option>
+          {% endfor %}
+        </select>
+        <select name="year" class="glass-input" style="flex: 0 0 90px;">
+          {% for y in years %}
+            <option value="{{ y }}" {% if y == current_year %}selected{% endif %}>{{ y }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn-primary" style="padding: 9px 16px;"><i class="fa-solid fa-filter"></i> Apply</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="analytics-stats">
+    <div class="astat-card glass-card">
+      <i class="fa-solid fa-book-open-reader"></i>
+      <div>
+        <span class="big-num">{{ total_borrows }}</span>
+        <span>Books Issued</span>
+      </div>
+    </div>
+    <div class="astat-card glass-card">
+      <i class="fa-solid fa-coins"></i>
+      <div>
+        <span class="big-num">₹{{ fine_collected }}</span>
+        <span>Fines Collected</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="glass-card" style="margin-top: 20px;">
+    <h3><i class="fa-solid fa-trophy"></i> Top Borrowers this Month</h3>
+    {% if top_borrowers %}
+    <div class="table-responsive">
+      <table class="glass-table">
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Type</th>
+            <th>Books Borrowed</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for tb in top_borrowers %}
+          <tr>
+            <td>
+              <div class="user-info-cell">
+                <div>
+                  <strong>{{ tb.user.name }}</strong>
+                  <div class="text-sm text-muted">{{ tb.user.email }}</div>
+                </div>
+              </div>
+            </td>
+            <td><span class="status-badge">{{ tb.user.user_type|title }}</span></td>
+            <td>{{ tb.count }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state-sm"><i class="fa-solid fa-folder-open"></i> No activity this month.</div>
+    {% endif %}
+  </div>
+
+  <div class="glass-card" style="margin-top: 20px;">
+    <h3><i class="fa-solid fa-list-check"></i> All Issuances ({{ month_name }} {{ current_year }})</h3>
+    {% if borrows %}
+    <div class="table-responsive">
+      <table class="glass-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Book</th>
+            <th>User</th>
+            <th>Type</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in borrows %}
+          <tr>
+            <td>{{ fmt_date(b.created_at) }}</td>
+            <td><strong>{{ b.book.title }}</strong></td>
+            <td>{{ b.user.name }}</td>
+            <td>{{ 'Walk-in' if b.issued_type == 'counter' else 'Digital' }}</td>
+            <td><span class="status-badge status-{{ b.status|replace('_','-') }}">{{ b.status|replace('_',' ')|title }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state-sm"><i class="fa-solid fa-folder-open"></i> No issuances this month.</div>
+    {% endif %}
+  </div>
+</div>
+
+<style>
+@media print {
+  .sidebar, .navbar, .page-header form, .page-header button { display: none !important; }
+  .page-container { margin-left: 0 !important; padding: 0 !important; }
+  .glass-card { background: none; box-shadow: none; border: 1px solid #ccc; color: #000; }
+  body { background: #fff; color: #000; }
+  .big-num, .text-muted, h1, h3 { color: #000 !important; }
+}
+</style>
+{% endblock %}

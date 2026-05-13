@@ -6,6 +6,7 @@ Color theme: teal #00d4aa, navy #0a1628, blue #3b82f6
 APP_NAME = "MyLibrary"
 MAX_BOOKS = 3
 FINE_PER_DAY = 5
+BORROW_DAYS = 30
 
 def _wrap(body, preheader=''):
     return f'''<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
@@ -198,6 +199,14 @@ def email_admin_approval(name):
 <table width="100%" cellpadding="0" cellspacing="0">{feat_html}</table>
 </td></tr></table>
 
+<table width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px;"><tr><td style="background:rgba(245,158,11,0.06);border:1px solid rgba(245,158,11,0.12);border-radius:12px;padding:18px 22px">
+<p style="margin:0 0 10px;color:#fbbf24;font-size:13px;font-weight:700">&#9888;&#65039; Library Rules:</p>
+<table width="100%" cellpadding="0" cellspacing="0">
+<tr><td style="padding:5px 0;color:#94a3b8;font-size:12px"><strong style="color:#cbd5e1">&#128197; Borrow Duration:</strong> {BORROW_DAYS} days per book</td></tr>
+<tr><td style="padding:5px 0;color:#94a3b8;font-size:12px"><strong style="color:#cbd5e1">&#128184; Late Fine:</strong> &#8377;{FINE_PER_DAY} for every day past the due date</td></tr>
+<tr><td style="padding:5px 0;color:#94a3b8;font-size:12px"><strong style="color:#cbd5e1">&#128218; Limit:</strong> Maximum {MAX_BOOKS} books borrowed at a time</td></tr>
+</table>
+</td></tr></table>
 <p style="margin:16px 0 0;color:#64748b;font-size:12px;text-align:center">Log in and start exploring! &#128218;</p>
 '''
     return _wrap(body, f'Welcome to {APP_NAME}! Your account is approved.')
@@ -251,3 +260,52 @@ def email_reservation_ready(name, title, token):
 <p style="margin:12px 0 0;color:#475569;font-size:11px;text-align:center">Show QR code or token at the counter</p>
 '''
     return _wrap(body, f'"{title}" is ready for pickup!')
+
+def email_account_rejected(name):
+    body = f'''
+{_badge("&#10060;", "56")}
+<h2 style="margin:0 0 6px;color:#ef4444;font-size:24px;font-weight:800;text-align:center">Registration Declined</h2>
+<p style="margin:0 0 24px;color:#64748b;font-size:13px;text-align:center">Dear <strong style="color:#cbd5e1">{name}</strong>, your account registration could not be approved.</p>
+
+{_section(f"""
+<p style="margin:0;color:#e2e8f0;font-size:14px;text-align:center;line-height:1.6">The administrator has reviewed your details and declined the registration request. If you believe this is a mistake, please contact the library desk directly.</p>
+""", "239,68,68")}
+
+<p style="margin:16px 0 0;color:#475569;font-size:11px;text-align:center">Thank you for your interest in {APP_NAME}.</p>
+'''
+    return _wrap(body, f'Registration Update from {APP_NAME}')
+
+
+def email_deletion_prevented(name):
+    body = f'''
+{_badge("&#9888;&#65039;", "56")}
+<h2 style="margin:0 0 6px;color:#f59e0b;font-size:22px;font-weight:800;text-align:center">Account Deletion Prevented</h2>
+<p style="margin:0 0 24px;color:#64748b;font-size:13px;text-align:center">Dear <strong style="color:#cbd5e1">{name}</strong>, we couldn't process your request.</p>
+
+{_section(f"""
+<table cellpadding="0" cellspacing="0" style="margin:0 auto"><tr>
+<td style="font-size:30px;vertical-align:middle">&#128218;</td>
+<td style="padding-left:12px"><p style="margin:0;color:#fbbf24;font-size:16px;font-weight:800">Pending Returns Found</p><p style="margin:4px 0 0;color:#64748b;font-size:12px">You must return all borrowed books and pay any fines before your account can be deleted.</p></td>
+</tr></table>
+""", "245,158,11")}
+
+<p style="margin:16px 0 0;color:#64748b;font-size:12px;text-align:center">Please visit the library counter to clear your dues.</p>
+'''
+    return _wrap(body, f'Important: Account Deletion Blocked')
+
+
+def email_reservation_expired(name, title):
+    body = f'''
+{_badge("&#9200;", "56")}
+<h2 style="margin:0 0 6px;color:#f59e0b;font-size:22px;font-weight:800;text-align:center">Reservation Expired</h2>
+<p style="margin:0 0 24px;color:#64748b;font-size:13px;text-align:center">Hello <strong style="color:#cbd5e1">{name}</strong>, your reservation window has closed.</p>
+
+{_section(_info_row("Missed Collection", "&#128214; " + title, "#fff"))}
+
+<table width="100%" cellpadding="0" cellspacing="0"><tr><td style="background:rgba(245,158,11,0.06);border:1px solid rgba(245,158,11,0.12);border-radius:12px;padding:18px 22px">
+<p style="margin:0;color:#e2e8f0;font-size:13px;text-align:center;line-height:1.5">You did not collect the book within the 3-day pickup window. It has now been returned to the available pool or issued to the next person in line.</p>
+</td></tr></table>
+
+<p style="margin:16px 0 0;color:#475569;font-size:11px;text-align:center">You can always request it again from the portal.</p>
+'''
+    return _wrap(body, f'Reservation Expired: "{title}"')

@@ -37,8 +37,21 @@ Credit is required if you use any part of this code.
     </div>
   </div>
 
-  <!-- Stats Grid -->
-  <div class="admin-stats">
+  <!-- TASK-8: Skeleton Stats -->
+  <div class="admin-stats" id="skelStats" aria-hidden="true">
+    {% for _ in range(6) %}
+    <div class="skeleton-stat">
+      <div class="skeleton-stat-icon skeleton"></div>
+      <div class="skeleton-stat-info">
+        <div class="skeleton-stat-num skeleton"></div>
+        <div class="skeleton-stat-label skeleton"></div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Real Stats Grid -->
+  <div class="admin-stats" id="realStats" style="display:none;">
     <div class="admin-stat glass-card">
       <div class="astat-icon users"><i class="fa-solid fa-users"></i></div>
       <div class="astat-info">
@@ -83,16 +96,34 @@ Credit is required if you use any part of this code.
     </div>
   </div>
 
-  <!-- Quick Actions -->
+  <script>
+    // Reveal real stats on DOMContentLoaded
+    (function () {
+      function showStats() {
+        var s = document.getElementById('skelStats'), r = document.getElementById('realStats');
+        if (s) { s.style.transition = 'opacity .3s'; s.style.opacity = '0'; setTimeout(() => s.remove(), 320); }
+        if (r) { r.style.display = 'grid'; r.style.opacity = '0'; r.style.transition = 'opacity .3s'; setTimeout(() => r.style.opacity = '1', 10); }
+      }
+      if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', showStats); } else { showStats(); }
+    })();
+  </script>
+
+
   <div class="quick-actions glass-card">
     <h3><i class="fa-solid fa-bolt"></i> Quick Actions</h3>
     <div class="qa-btns">
-      <a href="{{ url_for('admin_scan_qr') }}" class="qa-btn"><i class="fa-solid fa-qrcode"></i><span>Scan QR</span></a>
+      <a href="{{ url_for('admin_counter_issue') }}" class="qa-btn qa-primary"><i
+          class="fa-solid fa-shop"></i><span>Counter Issue</span></a>
+
       <a href="{{ url_for('admin_add_book') }}" class="qa-btn"><i class="fa-solid fa-plus"></i><span>Add Book</span></a>
-      <a href="{{ url_for('admin_borrows', status='approved_pending_issue') }}" class="qa-btn"><i class="fa-solid fa-list-check"></i><span>Pending Issues</span></a>
-      <a href="{{ url_for('admin_users', status='pending') }}" class="qa-btn"><i class="fa-solid fa-user-plus"></i><span>Approve Users</span></a>
-      <a href="{{ url_for('admin_analytics') }}" class="qa-btn"><i class="fa-solid fa-chart-line"></i><span>Analytics</span></a>
-      <a href="{{ url_for('admin_promote') }}" class="qa-btn"><i class="fa-solid fa-arrow-up"></i><span>Promote</span></a>
+      <a href="{{ url_for('admin_borrows', status='approved_pending_issue') }}" class="qa-btn"><i
+          class="fa-solid fa-list-check"></i><span>Pending Issues</span></a>
+      <a href="{{ url_for('admin_users', status='pending') }}" class="qa-btn"><i
+          class="fa-solid fa-user-plus"></i><span>Approve Users</span></a>
+      <a href="{{ url_for('admin_analytics') }}" class="qa-btn"><i
+          class="fa-solid fa-chart-line"></i><span>Analytics</span></a>
+      <a href="{{ url_for('admin_promote') }}" class="qa-btn"><i
+          class="fa-solid fa-arrow-up"></i><span>Promote</span></a>
     </div>
   </div>
 
@@ -108,14 +139,15 @@ Credit is required if you use any part of this code.
       <div class="approval-item">
         <div class="user-info-mini">
           {% if u.get('profile_image_url') %}
-            <img src="{{ u.profile_image_url }}" alt="Profile" class="user-avatar">
+          <img src="{{ u.profile_image_url }}" alt="Profile" class="user-avatar">
           {% else %}
-            <div class="user-avatar-placeholder"><i class="fa-solid fa-user"></i></div>
+          <div class="user-avatar-placeholder"><i class="fa-solid fa-user"></i></div>
           {% endif %}
           <div>
             <strong>{{ u.name }}</strong>
             <p class="text-sm text-muted">{{ u.email }}</p>
-            <p class="text-sm">{{ u.user_type|title }}{% if u.year %} — {{ u.year }} Year{% endif %}{% if u.trade %} — {{ u.trade }}{% endif %}</p>
+            <p class="text-sm">{{ u.user_type|title }}{% if u.year %} — {{ u.year }} Year{% endif %}{% if u.trade %} —
+              {{ u.trade }}{% endif %}</p>
           </div>
         </div>
         <div class="approval-actions">
@@ -123,7 +155,8 @@ Credit is required if you use any part of this code.
             <button class="btn-sm btn-success"><i class="fa-solid fa-check"></i> Approve</button>
           </form>
           <form method="POST" action="{{ url_for('admin_reject_user', user_id=u.id) }}" style="display:inline;">
-            <button class="btn-sm btn-danger" onclick="return confirm('Reject this user?')"><i class="fa-solid fa-xmark"></i></button>
+            <button class="btn-sm btn-danger" onclick="return confirm('Reject this user?')"><i
+                class="fa-solid fa-xmark"></i></button>
           </form>
         </div>
       </div>
@@ -157,22 +190,56 @@ Credit is required if you use any part of this code.
       <h3><i class="fa-solid fa-clock-rotate-left"></i> Recent Borrows</h3>
       <a href="{{ url_for('admin_borrows') }}" class="btn-link">View All</a>
     </div>
-    <div class="table-wrap">
+    <!-- Skeleton rows while table loads -->
+    <div class="table-wrap" id="skelBorrows" aria-hidden="true">
       <table class="lib-table">
         <thead><tr><th>User</th><th>Book</th><th>Status</th><th>Date</th><th>Fine</th></tr></thead>
         <tbody>
-        {% for b in recent_borrows %}
-        <tr>
-          <td>{{ b.user.get('name','') }}</td>
-          <td>{{ b.book.get('title','') }}</td>
-          <td><span class="status-badge status-{{ b.status }}">{{ b.status.replace('_',' ').title() }}</span></td>
-          <td>{{ fmt_date(b.created_at) }}</td>
-          <td>{% if b.current_fine > 0 %}<span class="text-danger">₹{{ b.current_fine }}</span>{% else %}—{% endif %}</td>
-        </tr>
-        {% endfor %}
+          {% for _ in range(5) %}
+          <tr class="skeleton-row">
+            <td><div class="skeleton-cell skeleton"></div></td>
+            <td><div class="skeleton-cell-sm skeleton"></div></td>
+            <td><div class="skeleton-cell-xs skeleton"></div></td>
+            <td><div class="skeleton-cell-xs skeleton"></div></td>
+            <td><div class="skeleton-cell-xs skeleton"></div></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <!-- Real table -->
+    <div class="table-wrap" id="realBorrows" style="display:none;">
+      <table class="lib-table">
+        <thead>
+          <tr><th>User</th><th>Book</th><th>Status</th><th>Date</th><th>Fine</th></tr>
+        </thead>
+        <tbody>
+          {% for b in recent_borrows %}
+          <tr>
+            <td>{{ b.user.get('name','') }}</td>
+            <td>{{ b.book.get('title','') }}</td>
+            <td><span class="status-badge status-{{ b.status }}">{{ b.status.replace('_',' ').title() }}</span></td>
+            <td>{{ fmt_date(b.created_at) }}</td>
+            <td>{% if b.current_fine > 0 %}<span class="text-danger">₹{{ b.current_fine }}</span>{% else %}—{% endif %}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="empty-td">No recent borrows</td></tr>
+          {% endfor %}
         </tbody>
       </table>
     </div>
   </div>
+
+  <script>
+  // Reveal real borrows table on DOMContentLoaded
+  (function(){
+    function showBorrows(){
+      var s=document.getElementById('skelBorrows'),r=document.getElementById('realBorrows');
+      if(s){s.style.transition='opacity .3s';s.style.opacity='0';setTimeout(()=>s.remove(),320);}
+      if(r){r.style.display='block';r.style.opacity='0';r.style.transition='opacity .3s';setTimeout(()=>r.style.opacity='1',10);}
+    }
+    if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',showBorrows);}else{showBorrows();}
+  })();
+  </script>
 </div>
 {% endblock %}

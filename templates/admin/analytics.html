@@ -31,8 +31,11 @@ Credit is required if you use any part of this code.
 {% endblock %}
 {% block content %}
 <div class="page-container">
-  <div class="page-header">
-    <h1><i class="fa-solid fa-chart-line"></i> Library Analytics</h1>
+  <div class="page-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+    <div>
+      <h1><i class="fa-solid fa-chart-line"></i> Library Analytics</h1>
+    </div>
+    <a href="{{ url_for('admin_monthly_report') }}" class="btn-primary" style="text-decoration: none;"><i class="fa-solid fa-file-pdf"></i> Monthly Report</a>
   </div>
 
   <!-- Summary Stats -->
@@ -92,15 +95,48 @@ Credit is required if you use any part of this code.
   </div>
 </div>
 
+<style>
+.chart-wrap {
+  position: relative;
+  height: 240px;
+  max-height: 240px;
+  width: 100%;
+  overflow: hidden;
+}
+.charts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+  margin-bottom: 24px;
+}
+.chart-card {
+  padding: 18px;
+  overflow: hidden;
+}
+</style>
+
 <script>
 const chartDefaults = {
+  maintainAspectRatio: false,
   plugins: { legend: { labels: { color: '#cbd5e1', font: { family: 'Nunito' } } } },
   scales: {
     x: { grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#94a3b8' } },
     y: { grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#94a3b8' } }
   }
 };
-const noAxes = { plugins: { legend: { labels: { color: '#cbd5e1', font: { family: 'Nunito' } } } } };
+const horizontalBarDefaults = {
+  maintainAspectRatio: false,
+  indexAxis: 'y',
+  plugins: { legend: { display: false } },
+  scales: {
+    x: { grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#94a3b8' } },
+    y: { grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#94a3b8' } }
+  }
+};
+const noAxes = { 
+  maintainAspectRatio: false,
+  plugins: { legend: { labels: { color: '#cbd5e1', font: { family: 'Nunito' } } } } 
+};
 const COLORS = ['#00d4aa','#7c3aed','#3b82f6','#f59e0b','#ef4444','#10b981','#8b5cf6'];
 
 fetch('/admin/analytics-data').then(r=>r.json()).then(d => {
@@ -122,18 +158,18 @@ fetch('/admin/analytics-data').then(r=>r.json()).then(d => {
 
   // User Types
   new Chart(document.getElementById('userTypeChart'), {
-    type:'doughnut', data:{
+    type:'bar', data:{
       labels:['Students','Teachers'],
-      datasets:[{ data:[d.user_types.students, d.user_types.teachers], backgroundColor:['#00d4aa99','#7c3aed99'], borderColor:['#00d4aa','#7c3aed'], borderWidth:2 }]
-    }, options:noAxes
+      datasets:[{ label:'Users', data:[d.user_types.students, d.user_types.teachers], backgroundColor:['#00d4aa99','#7c3aed99'], borderColor:['#00d4aa','#7c3aed'], borderWidth:2, borderRadius:6 }]
+    }, options:chartDefaults
   });
 
-  // Categories
+  // Categories (Horizontal Bar)
   new Chart(document.getElementById('categoryChart'), {
-    type:'pie', data:{
+    type:'bar', data:{
       labels: d.categories.labels,
-      datasets:[{ data:d.categories.data, backgroundColor: d.categories.labels.map((_,i)=>COLORS[i%COLORS.length]+'99'), borderColor: d.categories.labels.map((_,i)=>COLORS[i%COLORS.length]), borderWidth:2 }]
-    }, options:noAxes
+      datasets:[{ label:'Books', data:d.categories.data, backgroundColor: d.categories.labels.map((_,i)=>COLORS[i%COLORS.length]+'99'), borderColor: d.categories.labels.map((_,i)=>COLORS[i%COLORS.length]), borderWidth:2, borderRadius:4 }]
+    }, options:horizontalBarDefaults
   });
 
   // Status

@@ -33,61 +33,239 @@ Credit is required if you use any part of this code.
     <a href="{{ url_for('admin_add_book') }}" class="btn-primary"><i class="fa-solid fa-plus"></i> Add Book</a>
   </div>
 
-  <div class="glass-card filter-bar">
-    <form method="GET">
-      <input type="text" name="q" placeholder="Search books..." value="{{ search }}">
-      <button type="submit" class="btn-primary"><i class="fa-solid fa-search"></i> Search</button>
-      {% if search %}<a href="{{ url_for('admin_books') }}" class="btn-outline">Clear</a>{% endif %}
+  <!-- ══ CONTROLS ══ -->
+  <div class="glass-card" style="padding: 14px 18px; margin-bottom: 20px;">
+    <form method="GET" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+      <div style="position: relative; flex: 1; min-width: 250px;">
+        <i class="fa-solid fa-search" style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted);"></i>
+        <input type="text" name="q" class="glass-input" style="padding-left: 40px; width: 100%; border-radius: 99px;" placeholder="Search books by title, author, trade..." value="{{ search }}" autocomplete="off">
+      </div>
+      <button type="submit" class="btn-primary" style="border-radius: 99px; padding: 10px 22px;"><i class="fa-solid fa-search"></i> Search</button>
+      {% if search %}<a href="{{ url_for('admin_books') }}" class="btn-secondary" style="border-radius: 99px; padding: 10px 16px;"><i class="fa-solid fa-xmark"></i> Clear</a>{% endif %}
     </form>
   </div>
 
-  <div class="glass-card table-wrap">
-    <table class="lib-table">
-      <thead>
-        <tr><th>Cover</th><th>Title / Author</th><th>Category</th><th>Trade</th><th>Location</th><th>Stock</th><th>Actions</th></tr>
-      </thead>
-      <tbody>
-      {% for book in books %}
-      <tr>
-        <td>
-          {% if book.get('cover_url') %}
-            <img src="{{ book.cover_url }}" class="table-book-thumb" alt="">
-          {% else %}
-            <div class="table-book-thumb-ph"><i class="fa-solid fa-book"></i></div>
-          {% endif %}
-        </td>
-        <td>
-          <strong>{{ book.title }}</strong><br>
-          <small>{{ book.author or '—' }}</small><br>
-          {% if book.isbn %}<code class="text-xs">ISBN: {{ book.isbn }}</code>{% endif %}
-        </td>
-        <td>{{ book.category or '—' }}</td>
-        <td>{{ book.trade or '—' }}{% if book.semester %}<br><span class="tag-sm">Sem {{ book.semester }}</span>{% endif %}</td>
-        <td>
-          {% if book.rack or book.shelf %}
-            <i class="fa-solid fa-location-dot"></i> Rack {{ book.rack or '?' }} / Shelf {{ book.shelf or '?' }}
-          {% else %}—{% endif %}
-        </td>
-        <td>
-          <span class="stock-badge {% if book.available_quantity == 0 %}red{% elif book.available_quantity <= 1 %}orange{% else %}green{% endif %}">
-            {{ book.available_quantity }}/{{ book.total_quantity }}
-          </span>
-        </td>
-        <td>
-          <div class="action-group">
-            <a href="{{ url_for('admin_edit_book', book_id=book.id) }}" class="btn-icon" title="Edit"><i class="fa-solid fa-pen"></i></a>
-            <form method="POST" action="{{ url_for('admin_delete_book', book_id=book.id) }}" style="display:inline;" onsubmit="return confirm('Delete this book?')">
-              <button class="btn-icon btn-icon-danger" title="Delete"><i class="fa-solid fa-trash"></i></button>
-            </form>
+  <!-- ══ BOOK GRID ══ -->
+  <div class="book-grid">
+    {% for book in books %}
+    <div class="book-card">
+      <div class="book-card-cover">
+        {% if book.get('cover_url') %}
+          <img src="{{ book.cover_url }}" alt="Cover">
+        {% else %}
+          <div class="book-card-ph"><i class="fa-solid fa-book"></i></div>
+        {% endif %}
+        <div class="book-actions">
+          <a href="{{ url_for('admin_edit_book', book_id=book.id) }}" class="b-btn edit-btn" title="Edit Book"><i class="fa-solid fa-pen"></i></a>
+          <form method="POST" action="{{ url_for('admin_delete_book', book_id=book.id) }}" style="margin:0;" onsubmit="return confirm('Delete this book?')">
+            <button class="b-btn del-btn" title="Delete Book"><i class="fa-solid fa-trash"></i></button>
+          </form>
+        </div>
+      </div>
+      <div class="book-card-info">
+        <h3 class="book-title" title="{{ book.title }}">{{ book.title }}</h3>
+        <p class="book-author"><i class="fa-solid fa-pen-nib"></i> {{ book.author or 'Unknown Author' }}</p>
+        
+        <div class="book-meta">
+          <span class="meta-tag">{{ book.category or 'General' }}</span>
+          {% if book.trade %}<span class="meta-tag trade">{{ book.trade }}</span>{% endif %}
+          {% if book.semester %}<span class="meta-tag sem">Sem {{ book.semester }}</span>{% endif %}
+        </div>
+
+        <div class="book-footer">
+          <div class="book-loc">
+            <i class="fa-solid fa-location-dot"></i> 
+            {% if book.rack or book.shelf %}R{{ book.rack or '?' }}/S{{ book.shelf or '?' }}{% else %}No Loc{% endif %}
           </div>
-        </td>
-      </tr>
-      {% else %}
-      <tr><td colspan="7" class="empty-td"><i class="fa-solid fa-book-open"></i> No books found</td></tr>
-      {% endfor %}
-      </tbody>
-    </table>
+          <div class="book-stock">
+            <span class="stock-pill {% if book.available_quantity == 0 %}red{% elif book.available_quantity <= 1 %}orange{% else %}green{% endif %}">
+              {{ book.available_quantity }}/{{ book.total_quantity }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon"><i class="fa-solid fa-book-open"></i></div>
+      <h3>No Books Found</h3>
+      <p>There are no books matching your current search criteria.</p>
+    </div>
+    {% endfor %}
   </div>
+
+  <style>
+  /* Beautiful Book Grid CSS */
+  .book-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 24px;
+    margin-bottom: 30px;
+  }
+  .book-card {
+    background: rgba(20, 30, 50, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 16px;
+    overflow: hidden;
+    backdrop-filter: blur(12px);
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+    display: flex;
+    flex-direction: column;
+  }
+  .book-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(45, 212, 191, 0.3);
+    border-color: rgba(45, 212, 191, 0.4);
+  }
+  .book-card-cover {
+    height: 160px;
+    position: relative;
+    background: rgba(0, 0, 0, 0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .book-card-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s ease;
+  }
+  .book-card:hover .book-card-cover img {
+    transform: scale(1.08);
+  }
+  .book-card-ph {
+    font-size: 3rem;
+    color: rgba(255, 255, 255, 0.1);
+  }
+  .book-actions {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: flex;
+    gap: 8px;
+    opacity: 0;
+    transform: translateY(-10px);
+    transition: all 0.3s ease;
+  }
+  .book-card:hover .book-actions {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .b-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    cursor: pointer;
+    font-size: 0.85rem;
+    backdrop-filter: blur(8px);
+    transition: all 0.2s ease;
+  }
+  .edit-btn { background: rgba(59, 130, 246, 0.8); color: #fff; }
+  .edit-btn:hover { background: rgba(59, 130, 246, 1); transform: scale(1.1); }
+  .del-btn { background: rgba(239, 68, 68, 0.8); color: #fff; }
+  .del-btn:hover { background: rgba(239, 68, 68, 1); transform: scale(1.1); }
+  
+  .book-card-info {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+  .book-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #fff;
+    margin: 0 0 6px 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    line-height: 1.3;
+  }
+  .book-author {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin: 0 0 12px 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .book-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 16px;
+    margin-top: auto;
+  }
+  .meta-tag {
+    background: rgba(255, 255, 255, 0.06);
+    color: rgba(255, 255, 255, 0.8);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+  }
+  .meta-tag.trade { background: rgba(45, 212, 191, 0.15); color: #2dd4bf; }
+  .meta-tag.sem { background: rgba(168, 85, 247, 0.15); color: #c084fc; }
+  
+  .book-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .book-loc {
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.5);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .stock-pill {
+    padding: 4px 10px;
+    border-radius: 99px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .stock-pill.green { background: rgba(34, 197, 94, 0.15); color: #22c55e; }
+  .stock-pill.orange { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
+  .stock-pill.red { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+
+  .empty-state {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 60px 20px;
+    background: rgba(255, 255, 255, 0.02);
+    border-radius: 16px;
+    border: 1px dashed rgba(255, 255, 255, 0.1);
+  }
+  .empty-icon {
+    font-size: 3.5rem;
+    color: rgba(45, 212, 191, 0.4);
+    margin-bottom: 16px;
+  }
+  .empty-state h3 {
+    font-size: 1.2rem;
+    color: #fff;
+    margin-bottom: 8px;
+  }
+  .empty-state p {
+    color: var(--text-muted);
+  }
+  </style>
 
   {% if total_pages > 1 %}
   <div class="pagination">

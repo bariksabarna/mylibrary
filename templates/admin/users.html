@@ -35,27 +35,27 @@ Credit is required if you use any part of this code.
   <!-- Filters -->
   <div class="glass-card filter-bar">
     <form method="GET" class="filter-form">
-      <input type="text" name="q" placeholder="Search name, email, reg no..." value="{{ filters.search }}">
-      <select name="user_type">
+      <input type="text" name="q" class="glass-input" placeholder="Search name, email, reg no..." value="{{ filters.search }}">
+      <select name="user_type" class="glass-input">
         <option value="">All Types</option>
         <option value="student" {% if filters.user_type=='student' %}selected{% endif %}>Student</option>
         <option value="teacher" {% if filters.user_type=='teacher' %}selected{% endif %}>Teacher</option>
       </select>
-      <select name="year">
+      <select name="year" class="glass-input">
         <option value="">All Years</option>
         <option value="1st" {% if filters.year=='1st' %}selected{% endif %}>1st Year</option>
         <option value="2nd" {% if filters.year=='2nd' %}selected{% endif %}>2nd Year</option>
         <option value="3rd" {% if filters.year=='3rd' %}selected{% endif %}>3rd Year</option>
         <option value="passout" {% if filters.year=='passout' %}selected{% endif %}>Passout</option>
       </select>
-      <select name="status">
+      <select name="status" class="glass-input">
         <option value="">All Status</option>
         <option value="pending" {% if filters.status=='pending' %}selected{% endif %}>Pending Approval</option>
         <option value="approved" {% if filters.status=='approved' %}selected{% endif %}>Approved</option>
         <option value="defaulters" {% if filters.status=='defaulters' %}selected{% endif %}>Defaulters</option>
       </select>
       <button type="submit" class="btn-primary">Filter</button>
-      <a href="{{ url_for('admin_users') }}" class="btn-outline">Clear</a>
+      <a href="{{ url_for('admin_users') }}" class="btn-secondary">Clear</a>
     </form>
   </div>
 
@@ -78,7 +78,7 @@ Credit is required if you use any part of this code.
               <div class="table-avatar-ph"><i class="fa-solid fa-user"></i></div>
             {% endif %}
             <div>
-              <strong>{{ u.name }}</strong>
+              <strong>{{ u.name|title }}</strong>
               <small>{{ u.email }}</small>
             </div>
           </div>

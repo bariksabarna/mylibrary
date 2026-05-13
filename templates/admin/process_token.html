@@ -35,7 +35,7 @@ Credit is required if you use any part of this code.
       style="font-size:3rem;color:var(--danger);margin-bottom:14px;display:block;"></i>
     <h2 style="color:var(--danger);font-family:'Raleway',sans-serif;margin-bottom:10px;">Error</h2>
     <p style="color:var(--muted);">{{ error }}</p>
-    <a href="{{ url_for('admin_scan_qr') }}" class="btn-primary" style="margin-top:20px;display:inline-flex;">
+    <a href="{{ url_for('admin_counter_issue') }}" class="btn-primary" style="margin-top:20px;display:inline-flex;">
       <i class="fa-solid fa-arrow-left"></i> Back to Scanner
     </a>
   </div>
@@ -97,7 +97,7 @@ Credit is required if you use any part of this code.
       <button type="submit" class="btn-primary btn-lg" style="flex:1;justify-content:center;">
         <i class="fa-solid fa-check"></i> Confirm Issue
       </button>
-      <a href="{{ url_for('admin_scan_qr') }}" class="btn-outline btn-lg">Cancel</a>
+      <a href="{{ url_for('admin_counter_issue') }}" class="btn-outline btn-lg">Cancel</a>
     </div>
   </form>
 
@@ -147,7 +147,7 @@ Credit is required if you use any part of this code.
       <button type="submit" class="btn-warning btn-lg" style="flex:1;justify-content:center;">
         <i class="fa-solid fa-check"></i> Confirm Return
       </button>
-      <a href="{{ url_for('admin_scan_qr') }}" class="btn-outline btn-lg">Cancel</a>
+      <a href="{{ url_for('admin_counter_issue') }}" class="btn-outline btn-lg">Cancel</a>
     </div>
   </form>
 
@@ -225,7 +225,7 @@ Credit is required if you use any part of this code.
       {% endfor %}
     </div>
     {% endif %}
-  <a href="{{ url_for('admin_scan_qr') }}" class="btn-outline" style="display:inline-flex;">
+  <a href="{{ url_for('admin_counter_issue') }}" class="btn-outline" style="display:inline-flex;">
     <i class="fa-solid fa-arrow-left"></i> Back to Scanner
   </a>
 

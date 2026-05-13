@@ -22,9 +22,12 @@
 # Commercial use is prohibited.
 # Credit is required if you use any part of this code.
 
-import os, json, random, string, base64, io, re
+import os, json, random, string, base64, io, re, time
 from functools import wraps
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+
+def utcnow():
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 import requests, qrcode, cloudinary, cloudinary.uploader
 from flask import (Flask, render_template, request, redirect,
                    url_for, session, flash, jsonify)
@@ -34,25 +37,40 @@ from supabase import create_client, Client
 from rapidfuzz import fuzz
 from gmail_auth import send_gmail
 
+# APScheduler for auto-expiry of uncollected borrows (TASK-2/3)
+try:
+    from apscheduler.schedulers.background import BackgroundScheduler
+    _SCHEDULER_AVAILABLE = True
+except ImportError:
+    _SCHEDULER_AVAILABLE = False
+
 load_dotenv()
 
 app = Flask(__name__)
-app.secret_key = os.getenv("SECRET_KEY", "super_secret_library_key_123")
+# Security Fix (TASK-5): Avoid hardcoded fallback secret key
+_secret = os.getenv("SECRET_KEY")
+if not _secret:
+    import secrets
+    print("WARNING: No SECRET_KEY found in environment. Generating a secure random key for this session.")
+    _secret = secrets.token_hex(32)
+app.secret_key = _secret
 app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=365)
 app.config['SESSION_PERMANENT'] = True
 
 SUPABASE_URL = os.getenv("SUPABASE_URL", "")
 SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 
+from typing import cast
+
 if not SUPABASE_URL or not SUPABASE_KEY:
     print("CRITICAL: Supabase credentials are missing! The application will not function.")
-    supabase = None
+    supabase = cast(Client, None)
 else:
     try:
         supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
     except Exception as e:
         print(f"CRITICAL: Failed to initialize Supabase: {e}")
-        supabase = None
+        supabase = cast(Client, None)
 cloudinary.config(
     cloud_name=os.getenv("CLOUDINARY_CLOUD_NAME", ""),
     api_key=os.getenv("CLOUDINARY_API_KEY", ""),
@@ -63,6 +81,7 @@ cloudinary.config(
 MAX_BOOKS    = 3
 FINE_PER_DAY = 5
 BORROW_DAYS  = 30
+COLLECTION_DEADLINE_MINUTES = 10   # minutes student has to collect book after borrow request
 APP_NAME     = "MyLibrary"
 
 def upload_to_cloudinary(file_storage, folder="mylibrary", public_id=None):
@@ -107,10 +126,11 @@ def generate_token(prefix='BORROW', length=8):
     return f"{prefix}-{''.join(random.choices(string.ascii_uppercase+string.digits, k=length))}"
 
 def generate_qr_base64(data):
+    from qrcode.image.pil import PilImage
     qr = qrcode.QRCode(version=1, error_correction=qrcode.constants.ERROR_CORRECT_L, box_size=8, border=2)
     qr.add_data(data)
     qr.make(fit=True)
-    img = qr.make_image(fill_color="black", back_color="white")
+    img = qr.make_image(image_factory=PilImage, fill_color="black", back_color="white")
     buf = io.BytesIO()
     img.save(buf, format='PNG')
     buf.seek(0)
@@ -127,7 +147,7 @@ def calculate_fine(due_date_str, return_date=None):
             due = datetime.fromisoformat(due_date_str.replace('Z', '+00:00')).replace(tzinfo=None)
         else:
             due = due_date_str
-        check = return_date if return_date else datetime.utcnow()
+        check = return_date if return_date else utcnow()
         if isinstance(check, str):
             check = datetime.fromisoformat(check.replace('Z', '+00:00')).replace(tzinfo=None)
         return max(0, (check - due).days * FINE_PER_DAY) if check > due else 0
@@ -136,7 +156,7 @@ def calculate_fine(due_date_str, return_date=None):
 
 def get_user_borrow_count(user_id):
     try:
-        r = supabase.table('borrows').select('id', count='exact').eq('user_id', user_id).in_('status', ['issued', 'approved_pending_issue', 'return_pending']).execute()
+        r = supabase.table('borrows').select('id', count='exact').eq('user_id', user_id).in_('status', ['issued', 'approved_pending_issue', 'return_pending']).execute()  # type: ignore
         return r.count or 0
     except:
         return 0
@@ -163,17 +183,36 @@ def fmt_date(dt_str):
     try:
         dt = datetime.fromisoformat(str(dt_str).replace('Z', '+00:00')).replace(tzinfo=None)
         return dt.strftime('%d %b %Y')
-    except:
+    except Exception as e:
+        print(f"[WARNING] fmt_date failed to parse '{dt_str}': {e}")
         return str(dt_str)
 
-app.jinja_env.globals['fmt_date']        = fmt_date
-app.jinja_env.globals['calculate_fine'] = calculate_fine
-app.jinja_env.globals['APP_NAME']       = APP_NAME
+app.jinja_env.globals['fmt_date']        = fmt_date  # type: ignore
+app.jinja_env.globals['calculate_fine'] = calculate_fine  # type: ignore
+app.jinja_env.globals['APP_NAME']       = APP_NAME  # type: ignore
+
+# Simple in-memory cache for search endpoints (local performance)
+_search_cache = {}
+_search_cache_ttl = 20  # seconds
+
+def _cache_get(key):
+    item = _search_cache.get(key)
+    if not item:
+        return None
+    ts, val = item
+    if time.time() - ts > _search_cache_ttl:
+        _search_cache.pop(key, None)
+        return None
+    return val
+
+def _cache_set(key, val):
+    _search_cache[key] = (time.time(), val)
 
 # ═══ PREMIUM EMAIL TEMPLATES ═══
 from email_templates import (
     email_otp, email_borrow_approved, email_return_success,
     email_admin_approval, email_overdue, email_reservation_ready,
+    email_account_rejected, email_deletion_prevented, email_reservation_expired
 )
 
 def login_required(f):
@@ -257,6 +296,7 @@ def register():
         if user_type == 'teacher' and not trade:                    errors.append('Enter your trade/subject.')
         if user_type == 'student' and not reg_number:               errors.append('Registration number required.')
         if not profile_image_url:                                   errors.append('Profile photo is required. Please upload a photo.')
+        elif not profile_image_url.startswith('https://res.cloudinary.com/'): errors.append('Invalid image source. Please upload via the provided interface.')
         if errors:
             for e in errors:
                 flash(e, 'danger')
@@ -267,7 +307,7 @@ def register():
                 return render_template('register.html', form_data=request.form)
             # profile_image_url already set from hidden form field (browser uploaded directly)
             otp     = generate_otp()
-            expires = (datetime.utcnow() + timedelta(minutes=10)).isoformat() + 'Z'
+            expires = (utcnow() + timedelta(minutes=10)).isoformat() + 'Z'
             supabase.table('otp_store').delete().eq('email', email).eq('purpose', 'register').execute()
             supabase.table('otp_store').insert({'email': email, 'otp': otp, 'purpose': 'register', 'expires_at': expires}).execute()
             session['reg_data'] = {
@@ -297,7 +337,7 @@ def verify_otp(email, purpose):
                 return render_template('verify_otp.html', email=email, purpose=purpose)
             rec = rec_r.data[0]
             exp = datetime.fromisoformat(rec['expires_at'].replace('Z', '+00:00')).replace(tzinfo=None)
-            if datetime.utcnow() > exp:
+            if utcnow() > exp:
                 supabase.table('otp_store').delete().eq('id', rec['id']).execute()
                 flash('OTP expired.', 'danger')
                 return redirect(url_for('register') if purpose == 'register' else url_for('forgot_password'))
@@ -370,7 +410,7 @@ def forgot_password():
         email = request.form.get('email', '').strip().lower()
         try:
             otp = generate_otp()
-            exp = (datetime.utcnow() + timedelta(minutes=10)).isoformat() + 'Z'
+            exp = (utcnow() + timedelta(minutes=10)).isoformat() + 'Z'
             supabase.table('otp_store').delete().eq('email', email).eq('purpose', 'forgot_password').execute()
             supabase.table('otp_store').insert({'email': email, 'otp': otp, 'purpose': 'forgot_password', 'expires_at': exp}).execute()
             if supabase.table('users').select('id').eq('email', email).execute().data:
@@ -422,9 +462,14 @@ def index():
         ab_r = supabase.table('borrows').select('*').eq('user_id', uid).in_('status', ['issued', 'approved_pending_issue', 'return_pending']).execute()
         active = ab_r.data or []
         overdue_count = sum(1 for b in active if b.get('status') == 'issued' and calculate_fine(b.get('due_date')) > 0)
+        book_ids = list(set([b['book_id'] for b in active if b.get('book_id')]))
+        books_map = {}
+        if book_ids:
+            bk = supabase.table('books').select('id, title, author, cover_url').in_('id', book_ids).execute()
+            books_map = {b['id']: b for b in (bk.data or [])}
+
         for b in active:
-            bk = supabase.table('books').select('title', 'author', 'cover_url').eq('id', b['book_id']).execute()
-            b['book'] = bk.data[0] if bk.data else {}
+            b['book'] = books_map.get(b['book_id'], {})
         recent = supabase.table('books').select('*').order('created_at', desc=True).limit(8).execute().data or []
         return render_template('index.html', active_borrows=active, recent_books=recent, overdue_count=overdue_count, borrow_count=len(active))
     except Exception as e:
@@ -442,20 +487,16 @@ def books():
     trade_f = request.args.get('trade', '')
     semester = request.args.get('semester', '')
     try:
-        if search:
-            all_r = supabase.table('books').select('*').execute().data or []
-            if trade_f: all_r = [b for b in all_r if trade_f.lower() in (b.get('trade') or '').lower()]
-            if semester: all_r = [b for b in all_r if b.get('semester') == semester]
-            filtered = fuzzy_search_books(search, all_r)
-            total = len(filtered)
-            books_data = filtered[offset:offset + per_page]
-        else:
-            q = supabase.table('books').select('*', count='exact')
-            if trade_f: q = q.ilike('trade', f'%{trade_f}%')
-            if semester: q = q.eq('semester', semester)
-            r = q.order('title').range(offset, offset + per_page - 1).execute()
-            books_data = r.data or []
-            total = r.count or 0
+        q_safe = search.replace(',', ' ').strip()
+        q_like = f'%{q_safe}%'
+        q = supabase.table('books').select('*', count='exact')  # type: ignore
+        if trade_f: q = q.ilike('trade', f'%{trade_f}%')
+        if semester: q = q.eq('semester', semester)
+        if q_safe:
+            q = q.or_(f'title.ilike.{q_like},author.ilike.{q_like},trade.ilike.{q_like}')
+        r = q.order('title').range(offset, offset + per_page - 1).execute()
+        books_data = r.data or []
+        total = r.count or 0
         total_pages = max(1, (total + per_page - 1) // per_page)
         return render_template('books.html', books=books_data, page=page, total_pages=total_pages, total=total, search=search, trade=trade_f, semester=semester, per_page=per_page)
     except Exception as e:
@@ -501,18 +542,36 @@ def borrow_book(book_id):
             if supabase.table('reservations').select('id').eq('user_id', uid).eq('book_id', book_id).eq('status', 'waiting').execute().data:
                 flash('Already in queue.', 'info')
             else:
-                pos = (supabase.table('reservations').select('id', count='exact').eq('book_id', book_id).eq('status', 'waiting').execute().count or 0) + 1
+                pos = (supabase.table('reservations').select('id', count='exact').eq('book_id', book_id).eq('status', 'waiting').execute().count or 0) + 1  # type: ignore
                 supabase.table('reservations').insert({'user_id': uid, 'book_id': book_id, 'position': pos, 'status': 'waiting'}).execute()
                 flash(f'Added to queue at position {pos}.', 'info')
             return redirect(url_for('book_detail', book_id=book_id))
         token = generate_token('BORROW')
-        br = supabase.table('borrows').insert({'user_id': uid, 'book_id': book_id, 'token': token, 'status': 'approved_pending_issue', 'created_at': datetime.utcnow().isoformat() + 'Z'}).execute()
+        collection_deadline = (utcnow() + timedelta(minutes=COLLECTION_DEADLINE_MINUTES)).isoformat() + 'Z'
+        br = supabase.table('borrows').insert({
+            'user_id': uid, 'book_id': book_id, 'token': token,
+            'status': 'approved_pending_issue',
+            'issued_type': 'digital',
+            'collection_deadline': collection_deadline,
+            'qr_scanned': False,
+            'created_at': utcnow().isoformat() + 'Z'
+        }).execute()
         borrow_id = br.data[0]['id']
-        supabase.table('books').update({
+        
+        # Optimistic Locking (Resolving Audit Finding #5)
+        stock_update = supabase.table('books').update({
             'available_quantity': max(0, book['available_quantity'] - 1)
-        }).eq('id', book_id).execute()
+        }).eq('id', book_id).eq('available_quantity', book['available_quantity']).execute()
+        
+        if not stock_update.data:
+            # The stock changed between the read and write (Race Condition caught!)
+            # Rollback the borrow record
+            supabase.table('borrows').delete().eq('id', borrow_id).execute()
+            flash('Sorry, another user just borrowed this book. Please refresh the page.', 'danger')
+            return redirect(url_for('book_detail', book_id=book_id))
+            
         ur = supabase.table('users').select('name', 'email').eq('id', uid).execute().data[0]
-        due = (datetime.utcnow() + timedelta(days=BORROW_DAYS)).strftime('%d %B %Y')
+        due = (utcnow() + timedelta(days=BORROW_DAYS)).strftime('%d %B %Y')
         send_email(ur['email'], f'Borrow Approved: {book["title"]}', email_borrow_approved(ur['name'], book['title'], token, due))
         flash('Borrow approved! Show QR at the library counter.', 'success')
         return redirect(url_for('borrow_qr', borrow_id=borrow_id))
@@ -542,19 +601,26 @@ def borrow_qr(borrow_id):
 def my_borrows():
     uid = session['user_id']
     try:
-        br = supabase.table('borrows').select('*').eq('user_id', uid).order('created_at', desc=True).execute()
+        br_data = supabase.table('borrows').select('*').eq('user_id', uid).order('created_at', desc=True).execute().data or []
+        qr_data = supabase.table('reservations').select('*').eq('user_id', uid).in_('status', ['waiting', 'notified']).execute().data or []
+        
+        book_ids = list(set([b['book_id'] for b in br_data] + [q['book_id'] for q in qr_data]))
+        books_map = {}
+        if book_ids:
+            bk = supabase.table('books').select('id, title, author, cover_url').in_('id', book_ids).execute()
+            books_map = {b['id']: b for b in (bk.data or [])}
+
         borrows = []
-        for b in (br.data or []):
-            bk = supabase.table('books').select('title', 'author', 'cover_url').eq('id', b['book_id']).execute()
-            b['book'] = bk.data[0] if bk.data else {}
+        for b in br_data:
+            b['book'] = books_map.get(b['book_id'], {})
             b['current_fine'] = calculate_fine(b.get('due_date')) if b.get('status') == 'issued' else (b.get('fine') or 0)
             borrows.append(b)
-        qr = supabase.table('reservations').select('*').eq('user_id', uid).eq('status', 'waiting').execute()
+            
         queues = []
-        for q in (qr.data or []):
-            bk = supabase.table('books').select('title', 'author', 'cover_url').eq('id', q['book_id']).execute()
-            q['book'] = bk.data[0] if bk.data else {}
+        for q in qr_data:
+            q['book'] = books_map.get(q['book_id'], {})
             queues.append(q)
+            
         return render_template('my_borrows.html', borrows=borrows, queue_items=queues)
     except Exception as e:
         flash(f'Error: {e}', 'danger')
@@ -574,7 +640,20 @@ def return_request(borrow_id):
     except Exception as e:
         flash(f'Error: {e}', 'danger')
         return redirect(url_for('my_borrows'))
-
+@app.route('/cancel-reservation/<reservation_id>', methods=['POST'])
+@login_required
+def cancel_reservation(reservation_id):
+    try:
+        r = supabase.table('reservations').select('*').eq('id', reservation_id).eq('user_id', session['user_id']).execute()
+        if not r.data:
+            flash('Reservation not found.', 'danger')
+            return redirect(url_for('my_borrows'))
+        supabase.table('reservations').update({'status': 'cancelled'}).eq('id', reservation_id).execute()
+        flash('Reservation cancelled successfully.', 'success')
+        return redirect(url_for('my_borrows'))
+    except Exception as e:
+        flash(f'Error: {e}', 'danger')
+        return redirect(url_for('my_borrows'))
 @app.route('/return-qr/<borrow_id>')
 @login_required
 def return_qr(borrow_id):
@@ -595,25 +674,73 @@ def return_qr(borrow_id):
 @login_required
 @approved_required
 def library_card():
+    return redirect(url_for('user_profile'))
+
+@app.route('/profile')
+@login_required
+@approved_required
+def user_profile():
     uid = session['user_id']
     try:
         ur = supabase.table('users').select('*').eq('id', uid).execute()
         if not ur.data:
             return redirect(url_for('login'))
         user = ur.data[0]
-        br = supabase.table('borrows').select('*').eq('user_id', uid).in_('status', ['issued', 'approved_pending_issue', 'return_pending']).execute()
+        borrow_count = get_user_borrow_count(uid)
+        total_borrows = supabase.table('borrows').select('id', count='exact').eq('user_id', uid).execute().count or 0  # type: ignore
+        fines_paid = sum((b.get('fine') or 0) for b in (supabase.table('borrows').select('fine').eq('user_id', uid).eq('status', 'returned').execute().data or []))
+        
+        # Library Card Data
+        br_data = supabase.table('borrows').select('*').eq('user_id', uid).in_('status', ['issued', 'approved_pending_issue', 'return_pending']).execute().data or []
         qr_data = supabase.table('reservations').select('*').eq('user_id', uid).eq('status', 'waiting').execute()
+        
+        book_ids = list(set(b['book_id'] for b in br_data if b.get('book_id')))
+        books_map = {}
+        if book_ids:
+            bk = supabase.table('books').select('id, title, author').in_('id', book_ids).execute()
+            books_map = {b['id']: b for b in (bk.data or [])}
+        
         card_qr_url = request.host_url.rstrip('/') + url_for('admin_process_token', token=f'LIBCARD-{uid}')
         card_qr = generate_qr_base64(card_qr_url)
-        enriched = []
-        for b in (br.data or []):
-            bk = supabase.table('books').select('title', 'author').eq('id', b['book_id']).execute()
-            b['book'] = bk.data[0] if bk.data else {}
-            enriched.append(b)
-        return render_template('library_card.html', user=user, borrows=enriched, queues=qr_data.data or [], card_qr=card_qr)
+        enriched_borrows = []
+        for b in br_data:
+            b['book'] = books_map.get(b['book_id'], {})
+            enriched_borrows.append(b)
+
+        return render_template('profile.html', user=user, borrow_count=borrow_count, total_borrows=total_borrows, fines_paid=fines_paid, borrows=enriched_borrows, queues=qr_data.data or [], card_qr=card_qr)
     except Exception as e:
         flash(f'Error: {e}', 'danger')
         return redirect(url_for('index'))
+
+@app.route('/profile/update', methods=['POST'])
+@login_required
+@approved_required
+def update_profile():
+    uid = session['user_id']
+    try:
+        trade = request.form.get('trade', '').strip()
+        profile_image_url = request.form.get('profile_image_url', '').strip()
+        
+        errors = []
+        if profile_image_url and not profile_image_url.startswith('https://res.cloudinary.com/'):
+            errors.append('Invalid image source. Please use the upload button.')
+        
+        if errors:
+            for e in errors:
+                flash(e, 'danger')
+            return redirect(url_for('user_profile'))
+        
+        update_data = {}
+        if trade: update_data['trade'] = trade
+        if profile_image_url: update_data['profile_image_url'] = profile_image_url
+        
+        if update_data:
+            supabase.table('users').update(update_data).eq('id', uid).execute()
+        flash('Profile updated successfully!', 'success')
+    except Exception as e:
+        flash(f'Error: {e}', 'danger')
+    return redirect(url_for('user_profile'))
+
 
 @app.route('/helpdesk')
 @login_required
@@ -665,9 +792,21 @@ def search_suggestions():
     if len(q) < 2:
         return jsonify([])
     try:
-        all_r = supabase.table('books').select('title', 'author', 'trade').execute().data or []
-        results = fuzzy_search_books(q, all_r)[:6]
-        return jsonify([{'title': b.get('title', ''), 'author': b.get('author', ''), 'trade': b.get('trade', '')} for b in results])
+        cache_key = f"search_suggestions:{q.lower()}"
+        cached = _cache_get(cache_key)
+        if cached is not None:
+            return jsonify(cached)
+        q_safe = q.replace(',', ' ').strip()
+        q_like = f'%{q_safe}%'
+        r = (supabase.table('books')
+             .select('title, author, trade')
+             .or_(f'title.ilike.{q_like},author.ilike.{q_like},trade.ilike.{q_like}')
+             .limit(6)
+             .execute())
+        results = r.data or []
+        payload = [{'title': b.get('title', ''), 'author': b.get('author', ''), 'trade': b.get('trade', '')} for b in results]
+        _cache_set(cache_key, payload)
+        return jsonify(payload)
     except:
         return jsonify([])
 
@@ -677,33 +816,53 @@ def search_suggestions():
 @admin_required
 def admin_dashboard():
     try:
-        total_users       = supabase.table('users').select('id', count='exact').eq('role', 'user').execute().count or 0
-        total_books       = supabase.table('books').select('id', count='exact').execute().count or 0
-        active_borrows    = supabase.table('borrows').select('id', count='exact').eq('status', 'issued').execute().count or 0
-        pending_approvals = supabase.table('users').select('id', count='exact').eq('is_approved', False).eq('is_verified', True).execute().count or 0
-        pending_issues    = supabase.table('borrows').select('id', count='exact').eq('status', 'approved_pending_issue').execute().count or 0
-        pending_returns   = supabase.table('borrows').select('id', count='exact').eq('status', 'return_pending').execute().count or 0
-        recent_br = supabase.table('borrows').select('*').order('created_at', desc=True).limit(6).execute()
-        recent_borrows = []
-        for b in (recent_br.data or []):
-            ur = supabase.table('users').select('name', 'email').eq('id', b['user_id']).execute()
-            bk = supabase.table('books').select('title').eq('id', b['book_id']).execute()
-            b['user'] = ur.data[0] if ur.data else {}
-            b['book'] = bk.data[0] if bk.data else {}
-            b['current_fine'] = calculate_fine(b.get('due_date')) if b.get('status') == 'issued' else (b.get('fine') or 0)
-            recent_borrows.append(b)
-        pending_users = supabase.table('users').select('*').eq('is_approved', False).eq('is_verified', True).order('created_at', desc=True).limit(5).execute().data or []
-        overdue_r = supabase.table('borrows').select('*').eq('status', 'issued').execute()
-        overdue_items = []
-        for b in (overdue_r.data or []):
+        stats = supabase.rpc('admin_dashboard_stats').execute().data or {}
+        total_users       = stats.get('total_users', 0)
+        total_books       = stats.get('total_books', 0)
+        active_borrows    = stats.get('active_borrows', 0)
+        pending_approvals = stats.get('pending_approvals', 0)
+        pending_issues    = stats.get('pending_issues', 0)
+        pending_returns   = stats.get('pending_returns', 0)
+        recent_br = supabase.table('borrows').select('*').order('created_at', desc=True).limit(6).execute().data or []
+        overdue_r = supabase.table('borrows').select('*').eq('status', 'issued').execute().data or []
+        
+        # Filter overdue first
+        overdue_items_raw = []
+        for b in overdue_r:
             fine = calculate_fine(b.get('due_date'))
             if fine > 0:
-                ur = supabase.table('users').select('name', 'email').eq('id', b['user_id']).execute()
-                bk = supabase.table('books').select('title').eq('id', b['book_id']).execute()
-                b['user'] = ur.data[0] if ur.data else {}
-                b['book'] = bk.data[0] if bk.data else {}
                 b['fine'] = fine
-                overdue_items.append(b)
+                overdue_items_raw.append(b)
+        overdue_items_raw = overdue_items_raw[:5]
+
+        # Bulk fetch
+        user_ids = list(set([b['user_id'] for b in recent_br if b.get('user_id')] + [b['user_id'] for b in overdue_items_raw if b.get('user_id')]))
+        book_ids = list(set([b['book_id'] for b in recent_br if b.get('book_id')] + [b['book_id'] for b in overdue_items_raw if b.get('book_id')]))
+
+        users_map = {}
+        if user_ids:
+            ur = supabase.table('users').select('id, name, email').in_('id', user_ids).execute()
+            users_map = {u['id']: u for u in (ur.data or [])}
+
+        books_map = {}
+        if book_ids:
+            bk = supabase.table('books').select('id, title').in_('id', book_ids).execute()
+            books_map = {b['id']: b for b in (bk.data or [])}
+
+        recent_borrows = []
+        for b in recent_br:
+            b['user'] = users_map.get(b['user_id'], {})
+            b['book'] = books_map.get(b['book_id'], {})
+            b['current_fine'] = calculate_fine(b.get('due_date')) if b.get('status') == 'issued' else (b.get('fine') or 0)
+            recent_borrows.append(b)
+
+        pending_users = supabase.table('users').select('*').eq('is_approved', False).eq('is_verified', True).order('created_at', desc=True).limit(5).execute().data or []
+
+        overdue_items = []
+        for b in overdue_items_raw:
+            b['user'] = users_map.get(b['user_id'], {})
+            b['book'] = books_map.get(b['book_id'], {})
+            overdue_items.append(b)
         return render_template('admin/dashboard.html', total_users=total_users, total_books=total_books, active_borrows=active_borrows, pending_approvals=pending_approvals, pending_issues=pending_issues, pending_returns=pending_returns, recent_borrows=recent_borrows, pending_users=pending_users, overdue_items=overdue_items[:5])
     except Exception as e:
         flash(f'Dashboard error: {e}', 'danger')
@@ -721,20 +880,37 @@ def admin_users():
         q = supabase.table('users').select('*').eq('role', 'user')
         if user_type: q = q.eq('user_type', user_type)
         if year: q = q.eq('year', year)
+        if trade_f: q = q.ilike('trade', f'%{trade_f}%')
+        if status == 'pending':
+            q = q.eq('is_approved', False).eq('is_verified', True)
+        elif status == 'approved':
+            q = q.eq('is_approved', True)
+
+        q_safe = search.replace(',', ' ').strip()
+        if q_safe:
+            q_like = f'%{q_safe}%'
+            q = q.or_(f'name.ilike.{q_like},email.ilike.{q_like},reg_number.ilike.{q_like}')
+
         users = q.order('created_at', desc=True).execute().data or []
-        if search:
-            sl = search.lower()
-            users = [u for u in users if sl in u.get('name','').lower() or sl in u.get('email','').lower() or sl in (u.get('reg_number') or '').lower()]
-        if trade_f: users = [u for u in users if trade_f.lower() in (u.get('trade') or '').lower()]
-        if status == 'pending':    users = [u for u in users if not u.get('is_approved') and u.get('is_verified')]
-        elif status == 'approved': users = [u for u in users if u.get('is_approved')]
-        elif status == 'defaulters':
+
+        if status == 'defaulters':
             all_br = supabase.table('borrows').select('user_id', 'due_date').eq('status', 'issued').execute().data or []
             d_ids  = set(b['user_id'] for b in all_br if calculate_fine(b.get('due_date')) > 0)
             users  = [u for u in users if u['id'] in d_ids]
+
+        user_ids = [u['id'] for u in users]
+        borrow_counts = {uid: 0 for uid in user_ids}
+        if user_ids:
+            br_rows = (supabase.table('borrows')
+                      .select('user_id')
+                      .in_('user_id', user_ids)
+                      .in_('status', ['issued', 'approved_pending_issue', 'return_pending'])
+                      .execute().data or [])
+            for row in br_rows:
+                uid = row.get('user_id')
+                borrow_counts[uid] = borrow_counts.get(uid, 0) + 1
         for u in users:
-            cr = supabase.table('borrows').select('id', count='exact').eq('user_id', u['id']).in_('status', ['issued', 'approved_pending_issue', 'return_pending']).execute()
-            u['borrow_count'] = cr.count or 0
+            u['borrow_count'] = borrow_counts.get(u['id'], 0)
         return render_template('admin/users.html', users=users, filters={'user_type': user_type, 'year': year, 'trade': trade_f, 'search': search, 'status': status})
     except Exception as e:
         flash(f'Error: {e}', 'danger')
@@ -760,7 +936,10 @@ def admin_approve_user(user_id):
 @admin_required
 def admin_reject_user(user_id):
     try:
+        ur = supabase.table('users').select('name', 'email').eq('id', user_id).execute()
         supabase.table('users').update({'is_active': False}).eq('id', user_id).execute()
+        if ur.data:
+            send_email(ur.data[0]['email'], 'Registration Update', email_account_rejected(ur.data[0]['name']))
         flash('User rejected.', 'info')
     except Exception as e:
         flash(f'Error: {e}', 'danger')
@@ -775,11 +954,17 @@ def admin_user_detail(user_id):
             flash('User not found.', 'danger')
             return redirect(url_for('admin_users'))
         user = ur.data[0]
-        br = supabase.table('borrows').select('*').eq('user_id', user_id).order('created_at', desc=True).execute()
+        br_data = supabase.table('borrows').select('*').eq('user_id', user_id).order('created_at', desc=True).execute().data or []
+        
+        book_ids = list(set(b['book_id'] for b in br_data if b.get('book_id')))
+        books_map = {}
+        if book_ids:
+            bk = supabase.table('books').select('id, title, author').in_('id', book_ids).execute()
+            books_map = {b['id']: b for b in (bk.data or [])}
+            
         borrows = []
-        for b in (br.data or []):
-            bk = supabase.table('books').select('title', 'author').eq('id', b['book_id']).execute()
-            b['book'] = bk.data[0] if bk.data else {}
+        for b in br_data:
+            b['book'] = books_map.get(b['book_id'], {})
             b['current_fine'] = calculate_fine(b.get('due_date')) if b.get('status') == 'issued' else (b.get('fine') or 0)
             borrows.append(b)
         return render_template('admin/user_detail.html', user=user, borrows=borrows, card_qr=generate_qr_base64(f"LIBCARD-{user_id}"))
@@ -795,15 +980,14 @@ def admin_books():
     per_page = 15
     offset   = (page - 1) * per_page
     try:
-        if search:
-            all_r = supabase.table('books').select('*').execute().data or []
-            filtered = fuzzy_search_books(search, all_r)
-            total = len(filtered)
-            books_data = filtered[offset:offset + per_page]
-        else:
-            r = supabase.table('books').select('*', count='exact').order('title').range(offset, offset + per_page - 1).execute()
-            books_data = r.data or []
-            total = r.count or 0
+        q_safe = search.replace(',', ' ').strip()
+        q_like = f'%{q_safe}%'
+        q = supabase.table('books').select('*', count='exact')  # type: ignore
+        if q_safe:
+            q = q.or_(f'title.ilike.{q_like},author.ilike.{q_like},trade.ilike.{q_like}')
+        r = q.order('title').range(offset, offset + per_page - 1).execute()
+        books_data = r.data or []
+        total = r.count or 0
         return render_template('admin/books.html', books=books_data, page=page, total_pages=max(1, (total + per_page - 1) // per_page), total=total, search=search)
     except Exception as e:
         flash(f'Error: {e}', 'danger')
@@ -880,7 +1064,7 @@ def admin_edit_book(book_id):
 @admin_required
 def admin_delete_book(book_id):
     try:
-        if (supabase.table('borrows').select('id', count='exact').eq('book_id', book_id).in_('status', ['issued', 'approved_pending_issue', 'return_pending']).execute().count or 0) > 0:
+        if (supabase.table('borrows').select('id', count='exact').eq('book_id', book_id).in_('status', ['issued', 'approved_pending_issue', 'return_pending']).execute().count or 0) > 0:  # type: ignore
             flash('Cannot delete book with active borrows.', 'danger')
             return redirect(url_for('admin_books'))
         supabase.table('reservations').delete().eq('book_id', book_id).execute()
@@ -899,12 +1083,24 @@ def admin_borrows():
         q = supabase.table('borrows').select('*').order('created_at', desc=True)
         if status_f: q = q.eq('status', status_f)
         result = q.execute()
+        borrows_data = result.data or []
+        user_ids = list(set(b['user_id'] for b in borrows_data if b.get('user_id')))
+        book_ids = list(set(b['book_id'] for b in borrows_data if b.get('book_id')))
+        
+        users_map = {}
+        if user_ids:
+            ur = supabase.table('users').select('id, name, email, reg_number, year, trade, user_type').in_('id', user_ids).execute()
+            users_map = {u['id']: u for u in (ur.data or [])}
+            
+        books_map = {}
+        if book_ids:
+            bk = supabase.table('books').select('id, title, author, cover_url').in_('id', book_ids).execute()
+            books_map = {b['id']: b for b in (bk.data or [])}
+
         borrows = []
-        for b in (result.data or []):
-            ur = supabase.table('users').select('name', 'email', 'reg_number', 'year', 'trade', 'user_type').eq('id', b['user_id']).execute()
-            bk = supabase.table('books').select('title', 'author').eq('id', b['book_id']).execute()
-            b['user'] = ur.data[0] if ur.data else {}
-            b['book'] = bk.data[0] if bk.data else {}
+        for b in borrows_data:
+            b['user'] = users_map.get(b['user_id'], {})
+            b['book'] = books_map.get(b['book_id'], {})
             b['current_fine'] = calculate_fine(b.get('due_date')) if b.get('status') == 'issued' else (b.get('fine') or 0)
             borrows.append(b)
         return render_template('admin/borrows.html', borrows=borrows, status_filter=status_f)
@@ -912,10 +1108,6 @@ def admin_borrows():
         flash(f'Error: {e}', 'danger')
         return render_template('admin/borrows.html', borrows=[], status_filter=status_f)
 
-@app.route('/admin/scan-qr')
-@admin_required
-def admin_scan_qr():
-    return render_template('admin/scan_qr.html')
 
 @app.route('/admin/check-token', methods=['POST'])
 @admin_required
@@ -943,7 +1135,7 @@ def admin_check_token():
                 'user': {'name': user.get('name'), 'email': user.get('email'), 'user_type': user.get('user_type'), 'year': user.get('year'), 'trade': user.get('trade'), 'reg_number': user.get('reg_number'), 'profile_image_url': user.get('profile_image_url')},
                 'book': {'title': book.get('title'), 'author': book.get('author'), 'cover_url': book.get('cover_url')},
                 'current_books': curr, 'card_qr': generate_qr_base64(f"LIBCARD-{user.get('id', '')}"),
-                'due_date': (datetime.utcnow() + timedelta(days=BORROW_DAYS)).strftime('%d %B %Y')})
+                'due_date': (utcnow() + timedelta(days=BORROW_DAYS)).strftime('%d %B %Y')})
         elif token.startswith('RETURN-'):
             r = supabase.table('borrows').select('*').eq('return_token', token).execute()
             if not r.data: return jsonify({'error': 'Return token not found'}), 404
@@ -977,9 +1169,15 @@ def admin_confirm_issue():
         if not r.data: return jsonify({'error': 'Not found'}), 404
         b = r.data[0]
         if b['status'] != 'approved_pending_issue': return jsonify({'error': 'Invalid status'}), 400
-        now = datetime.utcnow()
+        now = utcnow()
         due = now + timedelta(days=BORROW_DAYS)
-        supabase.table('borrows').update({'status': 'issued', 'borrow_date': now.isoformat(), 'due_date': due.isoformat()}).eq('id', borrow_id).execute()
+        supabase.table('borrows').update({
+            'status': 'issued',
+            'borrow_date': now.isoformat(),
+            'due_date': due.isoformat(),
+            'qr_scanned': True,
+            'approved_at': now.isoformat()
+        }).eq('id', borrow_id).execute()
         return jsonify({'success': True, 'due_date': due.strftime('%d %B %Y')})
     except Exception as e:
         return jsonify({'error': str(e)}), 500
@@ -993,7 +1191,7 @@ def admin_confirm_return():
         if not r.data: return jsonify({'error': 'Not found'}), 404
         b = r.data[0]
         if b['status'] != 'return_pending': return jsonify({'error': 'Invalid status'}), 400
-        now  = datetime.utcnow()
+        now  = utcnow()
         fine = calculate_fine(b.get('due_date'), now)
         supabase.table('borrows').update({'status': 'returned', 'return_date': now.isoformat(), 'fine': fine}).eq('id', borrow_id).execute()
         bk = supabase.table('books').select('available_quantity', 'total_quantity', 'title').eq('id', b['book_id']).execute()
@@ -1037,7 +1235,7 @@ def admin_process_token(token):
             for cb_item in (cb.data or []):
                 b2 = supabase.table('books').select('title').eq('id', cb_item['book_id']).execute()
                 curr.append(b2.data[0]['title'] if b2.data else 'Unknown')
-            due = (datetime.utcnow() + timedelta(days=BORROW_DAYS)).strftime('%d %B %Y')
+            due = (utcnow() + timedelta(days=BORROW_DAYS)).strftime('%d %B %Y')
             return render_template('admin/process_token.html', action='issue', token=token, borrow_id=b['id'], user=user, book=book, current_books=curr, due_date=due)
         elif token.startswith('RETURN-'):
             r = supabase.table('borrows').select('*').eq('return_token', token).execute()
@@ -1081,6 +1279,25 @@ def admin_process_token(token):
     except Exception as e:
         return render_template('admin/process_token.html', error=f'Error: {str(e)}', token=token)
 
+
+@app.route('/admin/process-return/<borrow_id>')
+@admin_required
+def admin_process_return_by_id(borrow_id):
+    """Render return confirmation page by borrow id (manual counter return)."""
+    try:
+        r = supabase.table('borrows').select('*').eq('id', borrow_id).execute()
+        if not r.data:
+            return render_template('admin/process_token.html', error='Borrow record not found.', token=borrow_id)
+        b = r.data[0]
+        if b['status'] not in ['issued', 'return_pending']:
+            return render_template('admin/process_token.html', error=f'Already processed (status: {b["status"].replace("_"," ")})', token=borrow_id)
+        ur   = supabase.table('users').select('name', 'email').eq('id', b['user_id']).execute()
+        bk   = supabase.table('books').select('title', 'author').eq('id', b['book_id']).execute()
+        fine = calculate_fine(b.get('due_date'))
+        return render_template('admin/process_token.html', action='return', token=b.get('return_token') or b.get('token'), borrow_id=b['id'], user=ur.data[0] if ur.data else {}, book=bk.data[0] if bk.data else {}, due_date=fmt_date(b.get('due_date', '')), borrow_date=fmt_date(b.get('borrow_date', '')), fine=fine)
+    except Exception as e:
+        return render_template('admin/process_token.html', error=f'Error: {str(e)}', token=borrow_id)
+
 @app.route('/admin/process-action', methods=['POST'])
 @admin_required
 def admin_process_action():
@@ -1089,17 +1306,23 @@ def admin_process_action():
     try:
         if action == 'issue':
             r = supabase.table('borrows').select('*').eq('id', borrow_id).execute()
-            if not r.data: flash('Borrow record not found.', 'danger'); return redirect(url_for('admin_scan_qr'))
+            if not r.data: flash('Borrow record not found.', 'danger'); return redirect(url_for('admin_counter_issue'))
             b   = r.data[0]
-            now = datetime.utcnow()
+            now = utcnow()
             due = now + timedelta(days=BORROW_DAYS)
-            supabase.table('borrows').update({'status': 'issued', 'borrow_date': now.isoformat() + 'Z', 'due_date': due.isoformat() + 'Z'}).eq('id', borrow_id).execute()
+            supabase.table('borrows').update({
+                'status': 'issued',
+                'borrow_date': now.isoformat() + 'Z',
+                'due_date': due.isoformat() + 'Z',
+                'qr_scanned': True,
+                'approved_at': now.isoformat() + 'Z'
+            }).eq('id', borrow_id).execute()
             flash(f'Book issued! Due: {due.strftime("%d %B %Y")}', 'success')
         elif action == 'return':
             r = supabase.table('borrows').select('*').eq('id', borrow_id).execute()
-            if not r.data: flash('Borrow record not found.', 'danger'); return redirect(url_for('admin_scan_qr'))
+            if not r.data: flash('Borrow record not found.', 'danger'); return redirect(url_for('admin_counter_issue'))
             b    = r.data[0]
-            now  = datetime.utcnow()
+            now  = utcnow()
             fine = calculate_fine(b.get('due_date'), now)
             supabase.table('borrows').update({'status': 'returned', 'return_date': now.isoformat() + 'Z', 'fine': fine}).eq('id', borrow_id).execute()
             bk = supabase.table('books').select('available_quantity', 'total_quantity', 'title').eq('id', b['book_id']).execute()
@@ -1108,21 +1331,20 @@ def admin_process_action():
                 supabase.table('books').update({'available_quantity': min(bd['total_quantity'], bd['available_quantity'] + 1)}).eq('id', b['book_id']).execute()
                 qr = supabase.table('reservations').select('*').eq('book_id', b['book_id']).eq('status', 'waiting').order('created_at').limit(1).execute()
                 if qr.data:
-                    nq = qr.data[0]; tk = generate_token('BORROW')
-                    supabase.table('borrows').insert({'user_id': nq['user_id'], 'book_id': b['book_id'], 'token': tk, 'status': 'approved_pending_issue', 'created_at': now.isoformat() + 'Z'}).execute()
+                    nq = qr.data[0]
                     supabase.table('reservations').update({'status': 'notified'}).eq('id', nq['id']).execute()
                     ur = supabase.table('users').select('name', 'email').eq('id', nq['user_id']).execute()
                     if ur.data:
-                        send_email(ur.data[0]['email'], f'Book Available: {bd["title"]}', email_reservation_ready(ur.data[0]['name'], bd['title'], tk))
+                        send_email(ur.data[0]['email'], f'Book Available: {bd["title"]}', f"Hello {ur.data[0]['name']},\n\nThe book '{bd['title']}' you queued for is now available in stock. Please visit the library or use the website to borrow it before someone else does!")
             ur  = supabase.table('users').select('name', 'email').eq('id', b['user_id']).execute()
             bk2 = supabase.table('books').select('title').eq('id', b['book_id']).execute()
             if ur.data and bk2.data:
                 send_email(ur.data[0]['email'], 'Book Returned Successfully', email_return_success(ur.data[0]['name'], bk2.data[0]['title'], fine))
             flash(f'Book returned! Fine: Rs.{fine}' if fine > 0 else 'Book returned! No fine.', 'success')
-        return redirect(url_for('admin_scan_qr'))
+        return redirect(url_for('admin_counter_issue'))
     except Exception as e:
         flash(f'Error: {e}', 'danger')
-        return redirect(url_for('admin_scan_qr'))
+        return redirect(url_for('admin_counter_issue'))
 
 @app.route('/admin/promote')
 @admin_required
@@ -1142,7 +1364,7 @@ def admin_do_promote():
     from_year = request.form.get('from_year')
     excluded  = request.form.getlist('exclude')
     year_map  = {'3rd': 'passout', '2nd': '3rd', '1st': '2nd'}
-    to_year   = year_map.get(from_year)
+    to_year   = year_map.get(from_year or '')
     if not to_year:
         flash('Invalid year.', 'danger')
         return redirect(url_for('admin_promote'))
@@ -1153,7 +1375,7 @@ def admin_do_promote():
             if s['id'] in excluded: continue
             if to_year == 'passout':
                 # Check no active borrows before deleting
-                active_count = supabase.table('borrows').select('id', count='exact').eq('user_id', s['id']).in_('status', ['issued', 'approved_pending_issue', 'return_pending']).execute().count or 0
+                active_count = supabase.table('borrows').select('id', count='exact').eq('user_id', s['id']).in_('status', ['issued', 'approved_pending_issue', 'return_pending']).execute().count or 0  # type: ignore
                 if active_count > 0:
                     flash(f'{s["name"]} has active borrows — cannot passout. Ask them to return books first.', 'warning')
                     continue
@@ -1172,11 +1394,11 @@ def admin_do_promote():
 @admin_required
 def admin_delete_user(user_id):
     try:
-        if (supabase.table('borrows').select('id', count='exact').eq('user_id', user_id).in_('status', ['issued', 'approved_pending_issue', 'return_pending']).execute().count or 0) > 0:
+        if (supabase.table('borrows').select('id', count='exact').eq('user_id', user_id).in_('status', ['issued', 'approved_pending_issue', 'return_pending']).execute().count or 0) > 0:  # type: ignore
             ur = supabase.table('users').select('name', 'email').eq('id', user_id).execute()
             if ur.data:
                 u = ur.data[0]
-                send_email(u['email'], 'Pending Books — Deletion Prevented', f'<p>Dear {u["name"]}, please return all borrowed books before account deletion.</p>')
+                send_email(u['email'], 'Account Deletion Prevented', email_deletion_prevented(u['name']))
             flash('Cannot delete user with pending borrows. Reminder sent.', 'danger')
             return redirect(url_for('admin_users'))
         supabase.table('reservations').delete().eq('user_id', user_id).execute()
@@ -1191,14 +1413,84 @@ def admin_delete_user(user_id):
 @admin_required
 def admin_analytics():
     try:
-        total_users   = supabase.table('users').select('id', count='exact').eq('role', 'user').execute().count or 0
-        total_books   = supabase.table('books').select('id', count='exact').execute().count or 0
-        total_borrows = supabase.table('borrows').select('id', count='exact').execute().count or 0
+        total_users   = supabase.table('users').select('id', count='exact').eq('role', 'user').execute().count or 0  # type: ignore
+        total_books   = supabase.table('books').select('id', count='exact').execute().count or 0  # type: ignore
+        total_borrows = supabase.table('borrows').select('id', count='exact').execute().count or 0  # type: ignore
         total_fines   = sum((b.get('fine') or 0) for b in (supabase.table('borrows').select('fine').eq('status', 'returned').execute().data or []))
         return render_template('admin/analytics.html', total_users=total_users, total_books=total_books, total_borrows=total_borrows, total_fines=total_fines)
     except Exception as e:
         flash(f'Error: {e}', 'danger')
         return render_template('admin/analytics.html', total_users=0, total_books=0, total_borrows=0, total_fines=0)
+
+@app.route('/admin/monthly-report')
+@admin_required
+def admin_monthly_report():
+    try:
+        now = utcnow()
+        year = int(request.args.get('year', now.year))
+        month = int(request.args.get('month', now.month))
+        
+        # Calculate start and end dates
+        start_date = datetime(year, month, 1, tzinfo=timezone.utc)
+        if month == 12:
+            end_date = datetime(year + 1, 1, 1, tzinfo=timezone.utc)
+        else:
+            end_date = datetime(year, month + 1, 1, tzinfo=timezone.utc)
+            
+        # Fetch borrows within the month
+        borrows_data = supabase.table('borrows').select('*').gte('created_at', start_date.isoformat()).lt('created_at', end_date.isoformat()).execute().data or []
+        
+        total_borrows = len(borrows_data)
+        
+        # Fine collected
+        fine_collected = sum((b.get('fine') or 0) for b in borrows_data if b.get('status') == 'returned')
+        
+        # Bulk fetch users and books
+        user_ids = list(set(b['user_id'] for b in borrows_data if b.get('user_id')))
+        book_ids = list(set(b['book_id'] for b in borrows_data if b.get('book_id')))
+        
+        users_map = {}
+        if user_ids:
+            ur = supabase.table('users').select('id, name, email, reg_number, user_type').in_('id', user_ids).execute()
+            users_map = {u['id']: u for u in (ur.data or [])}
+            
+        books_map = {}
+        if book_ids:
+            bk = supabase.table('books').select('id, title, author').in_('id', book_ids).execute()
+            books_map = {b['id']: b for b in (bk.data or [])}
+            
+        report_borrows = []
+        user_borrow_count = {}
+        for b in borrows_data:
+            b['user'] = users_map.get(b['user_id'], {})
+            b['book'] = books_map.get(b['book_id'], {})
+            report_borrows.append(b)
+            
+            uid = b['user_id']
+            if uid:
+                user_borrow_count[uid] = user_borrow_count.get(uid, 0) + 1
+                
+        # Top Borrowers
+        top_uids = sorted(user_borrow_count.keys(), key=lambda k: user_borrow_count[k], reverse=True)[:5]
+        top_borrowers = [{'user': users_map.get(uid, {}), 'count': user_borrow_count[uid]} for uid in top_uids]
+        
+        months = [(i, datetime(2026, i, 1).strftime('%B')) for i in range(1, 13)]
+        years = [now.year - i for i in range(5)]
+        
+        return render_template('admin/monthly_report.html', 
+            borrows=report_borrows, 
+            total_borrows=total_borrows, 
+            fine_collected=fine_collected, 
+            top_borrowers=top_borrowers,
+            current_month=month,
+            current_year=year,
+            months=months,
+            years=years,
+            month_name=datetime(year, month, 1).strftime('%B')
+        )
+    except Exception as e:
+        flash(f'Error generating report: {e}', 'danger')
+        return redirect(url_for('admin_analytics'))
 
 @app.route('/admin/analytics-data')
 @admin_required
@@ -1206,10 +1498,10 @@ def admin_analytics_data():
     try:
         labels, data = [], []
         for i in range(5, -1, -1):
-            d  = datetime.utcnow() - timedelta(days=30 * i)
+            d  = utcnow() - timedelta(days=30 * i)
             ms = d.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-            me = (datetime.utcnow() - timedelta(days=30 * (i - 1))).replace(day=1, hour=0, minute=0, second=0, microsecond=0) if i > 0 else datetime.utcnow()
-            cr = supabase.table('borrows').select('id', count='exact').gte('created_at', ms.isoformat()).lt('created_at', me.isoformat()).execute()
+            me = (utcnow() - timedelta(days=30 * (i - 1))).replace(day=1, hour=0, minute=0, second=0, microsecond=0) if i > 0 else utcnow()
+            cr = supabase.table('borrows').select('id', count='exact').gte('created_at', ms.isoformat()).lt('created_at', me.isoformat()).execute()  # type: ignore
             data.append(cr.count or 0)
             labels.append(ms.strftime('%b %Y'))
         all_br = supabase.table('borrows').select('book_id').execute().data or []
@@ -1220,15 +1512,15 @@ def admin_analytics_data():
         for bid, cnt in top:
             bk = supabase.table('books').select('title').eq('id', bid).execute()
             if bk.data: tl.append(bk.data[0]['title'][:25]); td.append(cnt)
-        students = supabase.table('users').select('id', count='exact').eq('user_type', 'student').execute().count or 0
-        teachers = supabase.table('users').select('id', count='exact').eq('user_type', 'teacher').execute().count or 0
+        students = supabase.table('users').select('id', count='exact').eq('user_type', 'student').execute().count or 0  # type: ignore
+        teachers = supabase.table('users').select('id', count='exact').eq('user_type', 'teacher').execute().count or 0  # type: ignore
         all_bks  = supabase.table('books').select('trade').execute().data or []
         tc = {}
         for b in all_bks:
             c = b.get('trade') or 'General'; tc[c] = tc.get(c, 0) + 1
-        issued   = supabase.table('borrows').select('id', count='exact').eq('status', 'issued').execute().count or 0
-        returned = supabase.table('borrows').select('id', count='exact').eq('status', 'returned').execute().count or 0
-        pending  = supabase.table('borrows').select('id', count='exact').eq('status', 'approved_pending_issue').execute().count or 0
+        issued   = supabase.table('borrows').select('id', count='exact').eq('status', 'issued').execute().count or 0  # type: ignore
+        returned = supabase.table('borrows').select('id', count='exact').eq('status', 'returned').execute().count or 0  # type: ignore
+        pending  = supabase.table('borrows').select('id', count='exact').eq('status', 'approved_pending_issue').execute().count or 0  # type: ignore
         return jsonify({'monthly': {'labels': labels, 'data': data}, 'top_books': {'labels': tl, 'data': td}, 'user_types': {'students': students, 'teachers': teachers}, 'categories': {'labels': list(tc.keys()), 'data': list(tc.values())}, 'borrow_status': {'issued': issued, 'returned': returned, 'pending': pending}})
     except Exception as e:
         return jsonify({'error': str(e)}), 500
@@ -1236,6 +1528,7 @@ def admin_analytics_data():
 @app.route('/admin/send-reminders', methods=['POST'])
 @admin_required
 def admin_send_reminders():
+    """Send overdue reminder emails to all students with overdue books."""
     try:
         all_br = supabase.table('borrows').select('*').eq('status', 'issued').execute().data or []
         sent = 0
@@ -1252,6 +1545,542 @@ def admin_send_reminders():
         flash(f'Error: {e}', 'danger')
     return redirect(url_for('admin_dashboard'))
 
+
+# ═══ TASK-1: COUNTER ISSUE ROUTES ═══
+
+@app.route('/admin/counter-issue')
+@admin_required
+def admin_counter_issue():
+    """Render the counter-issue page for walk-in book assignment."""
+    try:
+        # Fetch pending issues (online approved, awaiting collection)
+        br_issue = supabase.table('borrows').select('*').eq('status', 'approved_pending_issue').execute().data or []
+        br_return = supabase.table('borrows').select('*').eq('status', 'return_pending').execute().data or []
+
+        user_ids = list({b['user_id'] for b in (br_issue + br_return) if b.get('user_id')})
+        book_ids = list({b['book_id'] for b in (br_issue + br_return) if b.get('book_id')})
+
+        users_map = {}
+        books_map = {}
+        if user_ids:
+            ur = supabase.table('users').select('id, name, reg_number, email, user_type, year, profile_image_url').in_('id', user_ids).execute().data or []
+            users_map = {u['id']: u for u in ur}
+        if book_ids:
+            bk = supabase.table('books').select('id, title, author, cover_url, trade').in_('id', book_ids).execute().data or []
+            books_map = {b['id']: b for b in bk}
+
+        pending_issues = []
+        for b in br_issue:
+            u_data = users_map.get(b['user_id'])
+            bk_data = books_map.get(b['book_id'])
+            if u_data and bk_data:
+                b['user'] = u_data
+                b['book'] = bk_data
+                b['request_type'] = 'issue'
+                pending_issues.append(b)
+
+        pending_returns = []
+        for b in br_return:
+            u_data = users_map.get(b['user_id'])
+            bk_data = books_map.get(b['book_id'])
+            if u_data and bk_data:
+                b['user'] = u_data
+                b['book'] = bk_data
+                b['fine'] = calculate_fine(b.get('due_date'))
+                b['request_type'] = 'return'
+                pending_returns.append(b)
+    except Exception as e:
+        pending_issues = []
+        pending_returns = []
+        print(f"Error fetching pending requests: {e}")
+    return render_template('admin/counter_issue.html', pending_issues=pending_issues, pending_returns=pending_returns)
+
+
+@app.route('/api/admin/counter-search-users')
+@admin_required
+def api_counter_search_users():
+    """AJAX: Fuzzy search users (students + teachers) for counter issue."""
+    q = request.args.get('q', '').strip()
+    if len(q) < 2:
+        return jsonify([])
+    try:
+        cache_key = f"counter_users:{q.lower()}"
+        cached = _cache_get(cache_key)
+        if cached is not None:
+            return jsonify(cached)
+        q_safe = q.replace(',', ' ').strip()
+        q_norm = re.sub(r'[^a-zA-Z0-9@._-]+', '', q)
+        if len(q_safe) < 2 and len(q_norm) < 2:
+            return jsonify([])
+        q_like = f'%{q_safe}%'
+        q_norm_like = f'%{q_norm}%' if q_norm else q_like
+        or_parts = [
+            f'name.ilike.{q_like}',
+            f'email.ilike.{q_like}',
+            f'reg_number.ilike.{q_like}',
+            f'reg_number.ilike.{q_norm_like}',
+        ]
+        if q_norm.isdigit():
+            or_parts.append(f'reg_number.eq.{q_norm}')
+        users_q = (
+            supabase.table('users')
+            .select('id, name, email, user_type, year, trade, reg_number, profile_image_url, is_approved, is_active, is_blacklisted, blacklist_reason')
+            .eq('role', 'user')
+            .or_(','.join(or_parts))
+            .limit(8)
+        )
+        users = users_q.execute().data or []
+
+        user_ids = [u['id'] for u in users]
+        active_map = {}
+        running_fine_map = {}
+        if user_ids:
+            active_rows = supabase.table('borrows').select('user_id, status, due_date').in_('user_id', user_ids).in_('status', ['issued', 'approved_pending_issue', 'return_pending']).execute().data or []
+            for row in active_rows:
+                uid = row.get('user_id')
+                active_map[uid] = active_map.get(uid, 0) + 1
+                if row.get('status') == 'issued':
+                    running_fine_map[uid] = running_fine_map.get(uid, 0) + calculate_fine(row.get('due_date'))
+
+        results = []
+        for u in users:
+            uid = u['id']
+            results.append({
+                'id': uid,
+                'name': u.get('name'),
+                'email': u.get('email'),
+                'user_type': u.get('user_type'),
+                'year': u.get('year'),
+                'trade': u.get('trade'),
+                'reg_number': u.get('reg_number'),
+                'profile_image_url': u.get('profile_image_url'),
+                'is_approved': u.get('is_approved', False),
+                'is_active': u.get('is_active', True),
+                'is_blacklisted': u.get('is_blacklisted', False),
+                'blacklist_reason': u.get('blacklist_reason', ''),
+                'active_borrows': active_map.get(uid, 0),
+                'unpaid_fine': running_fine_map.get(uid, 0),
+            })
+        _cache_set(cache_key, results)
+        return jsonify(results)
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/admin/user-active-borrows/<user_id>')
+@admin_required
+def api_user_active_borrows(user_id):
+    """AJAX: Fetch active borrows for a student to allow immediate return."""
+    try:
+        borrows = supabase.table('borrows').select('*').eq('user_id', user_id).in_('status', ['issued', 'return_pending']).execute()
+        rows = borrows.data or []
+        book_ids = list({b['book_id'] for b in rows if b.get('book_id')})
+        books_map = {}
+        if book_ids:
+            bk = supabase.table('books').select('id, title, cover_url').in_('id', book_ids).execute().data or []
+            books_map = {b['id']: b for b in bk}
+
+        active = []
+        for b in rows:
+            book = books_map.get(b['book_id'])
+            if book:
+                active.append({
+                    'id': b['id'],
+                    'book_title': book.get('title'),
+                    'cover_url': book.get('cover_url'),
+                    'due_date': fmt_date(b.get('due_date', '')),
+                    'status': b.get('status'),
+                    'fine': calculate_fine(b.get('due_date')) if b.get('status') == 'issued' else b.get('fine', 0)
+                })
+        return jsonify(active)
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/admin/counter-search-books')
+@admin_required
+def api_counter_search_books():
+    """AJAX: Fuzzy search books for counter issue (shows all including 0-stock)."""
+    q = request.args.get('q', '').strip()
+    if len(q) < 2:
+        return jsonify([])
+    try:
+        cache_key = f"counter_books:{q.lower()}"
+        cached = _cache_get(cache_key)
+        if cached is not None:
+            return jsonify(cached)
+        q_safe = q.replace(',', ' ').strip()
+        if len(q_safe) < 2:
+            return jsonify([])
+        q_like = f'%{q_safe}%'
+        books_q = (
+            supabase.table('books')
+            .select('id, title, author, cover_url, trade, semester, available_quantity, total_quantity')
+            .or_(f'title.ilike.{q_like},author.ilike.{q_like},trade.ilike.{q_like}')
+            .limit(8)
+        )
+        books = books_q.execute().data or []
+        results = [{
+            'id': b['id'], 'title': b.get('title'), 'author': b.get('author'),
+            'cover_url': b.get('cover_url'), 'trade': b.get('trade'),
+            'semester': b.get('semester'),
+            'available_quantity': b.get('available_quantity', 0),
+            'total_quantity': b.get('total_quantity', 0),
+        } for b in books]
+        _cache_set(cache_key, results)
+        return jsonify(results)
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/admin/counter-issue', methods=['POST'])
+@admin_required
+def api_admin_counter_issue():
+    """AJAX: Issue a book directly at the counter (no student QR needed)."""
+    data    = request.json or {}
+    user_id = data.get('user_id')
+    book_id = data.get('book_id')
+    if not user_id or not book_id:
+        return jsonify({'error': 'Missing user_id or book_id'}), 400
+    try:
+        # Fetch book
+        bk = supabase.table('books').select('*').eq('id', book_id).execute()
+        if not bk.data:
+            return jsonify({'error': 'Book not found'}), 404
+        book = bk.data[0]
+        if book['available_quantity'] <= 0:
+            return jsonify({'error': f'"{book["title"]}" is out of stock. Cannot issue.'}), 400
+
+        # Fetch user
+        ur = supabase.table('users').select('*').eq('id', user_id).execute()
+        if not ur.data:
+            return jsonify({'error': 'User not found'}), 404
+        user = ur.data[0]
+
+        # Hard-block checks (blacklist / inactive)
+        if user.get('is_blacklisted'):
+            return jsonify({'error': f'Account is blacklisted: {user.get("blacklist_reason", "No reason given")}'}), 400
+        if not user.get('is_active', True):
+            return jsonify({'error': 'Account is deactivated.'}), 400
+
+        # Prevent duplicate active borrow of same book
+        dup = supabase.table('borrows').select('id').eq('user_id', user_id).eq('book_id', book_id).in_('status', ['issued', 'approved_pending_issue', 'return_pending']).execute()
+        if dup.data:
+            return jsonify({'error': f'User already has an active borrow/request for "{book["title"]}".'}), 400
+
+        # Determine due date (teachers get BORROW_DAYS*2)
+        days = BORROW_DAYS * 2 if user.get('user_type') == 'teacher' else BORROW_DAYS
+        now  = utcnow()
+        due  = now + timedelta(days=days)
+        token = generate_token('BORROW')
+
+        # Create borrow record — status=issued directly (librarian is the approval)
+        br = supabase.table('borrows').insert({
+            'user_id':    user_id,
+            'book_id':    book_id,
+            'token':      token,
+            'status':     'issued',
+            'issued_type': 'counter',
+            'qr_scanned': True,
+            'approved_at': now.isoformat() + 'Z',
+            'borrow_date': now.isoformat() + 'Z',
+            'due_date':    due.isoformat() + 'Z',
+            'created_at':  now.isoformat() + 'Z',
+        }).execute()
+
+        # Deduct stock (Optimistic Locking)
+        stock_update = supabase.table('books').update({
+            'available_quantity': max(0, book['available_quantity'] - 1)
+        }).eq('id', book_id).eq('available_quantity', book['available_quantity']).execute()
+
+        if not stock_update.data:
+            supabase.table('borrows').delete().eq('id', br.data[0]['id']).execute()
+            return jsonify({'error': 'Race condition detected: Book stock changed. Please try again.'}), 409
+
+        # Send confirmation email
+        due_str = due.strftime('%d %B %Y')
+        send_email(
+            user['email'],
+            f'Book Issued at Counter: {book["title"]}',
+            email_borrow_approved(user['name'], book['title'], token, due_str)
+        )
+
+        return jsonify({
+            'success': True,
+            'token':    token,
+            'due_date': due_str
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/admin/counter-return', methods=['POST'])
+@admin_required
+def api_admin_counter_return():
+    """AJAX: Return a book directly at the counter (no QR needed)."""
+    data    = request.json or {}
+    user_id = data.get('user_id')
+    book_id = data.get('book_id')
+    if not user_id or not book_id:
+        return jsonify({'error': 'Missing user_id or book_id'}), 400
+    try:
+        br = (supabase.table('borrows')
+              .select('*')
+              .eq('user_id', user_id)
+              .eq('book_id', book_id)
+              .in_('status', ['issued', 'return_pending'])
+              .order('created_at', desc=True)
+              .limit(1)
+              .execute())
+        if not br.data:
+            return jsonify({'error': 'No active borrow found for this user and book.'}), 404
+        b = br.data[0]
+
+        now  = utcnow()
+        fine = calculate_fine(b.get('due_date'), now)
+        supabase.table('borrows').update({
+            'status': 'returned',
+            'return_date': now.isoformat() + 'Z',
+            'fine': fine
+        }).eq('id', b['id']).execute()
+
+        bk = supabase.table('books').select('available_quantity', 'total_quantity', 'title').eq('id', b['book_id']).execute()
+        if bk.data:
+            bd = bk.data[0]
+            supabase.table('books').update({
+                'available_quantity': min(bd['total_quantity'], bd['available_quantity'] + 1)
+            }).eq('id', b['book_id']).execute()
+            qr = (supabase.table('reservations')
+                  .select('*')
+                  .eq('book_id', b['book_id'])
+                  .eq('status', 'waiting')
+                  .order('created_at')
+                  .limit(1)
+                  .execute())
+            if qr.data:
+                nq = qr.data[0]
+                tk = generate_token('BORROW')
+                supabase.table('borrows').insert({
+                    'user_id': nq['user_id'],
+                    'book_id': b['book_id'],
+                    'token': tk,
+                    'status': 'approved_pending_issue',
+                    'created_at': now.isoformat() + 'Z'
+                }).execute()
+                supabase.table('reservations').update({'status': 'notified'}).eq('id', nq['id']).execute()
+                ur = supabase.table('users').select('name', 'email').eq('id', nq['user_id']).execute()
+                if ur.data:
+                    send_email(ur.data[0]['email'], f'Book Available: {bd["title"]}', email_reservation_ready(ur.data[0]['name'], bd['title'], tk))
+
+        ur  = supabase.table('users').select('name', 'email').eq('id', b['user_id']).execute()
+        bk2 = supabase.table('books').select('title').eq('id', b['book_id']).execute()
+        if ur.data and bk2.data:
+            send_email(ur.data[0]['email'], 'Book Returned Successfully', email_return_success(ur.data[0]['name'], bk2.data[0]['title'], fine))
+
+        return jsonify({'success': True, 'fine': fine})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/admin/return-borrow', methods=['POST'])
+@admin_required
+def api_admin_return_borrow():
+    """AJAX: Return a borrow by id from admin pages (issued or return_pending)."""
+    data = request.json or {}
+    borrow_id = data.get('borrow_id')
+    if not borrow_id:
+        return jsonify({'error': 'Missing borrow_id'}), 400
+    try:
+        r = supabase.table('borrows').select('*').eq('id', borrow_id).execute()
+        if not r.data:
+            return jsonify({'error': 'Borrow not found'}), 404
+        b = r.data[0]
+        if b['status'] not in ['issued', 'return_pending']:
+            return jsonify({'error': f'Invalid status: {b["status"]}'}), 400
+
+        now  = utcnow()
+        fine = calculate_fine(b.get('due_date'), now)
+        supabase.table('borrows').update({
+            'status': 'returned',
+            'return_date': now.isoformat() + 'Z',
+            'fine': fine
+        }).eq('id', borrow_id).execute()
+
+        bk = supabase.table('books').select('available_quantity', 'total_quantity', 'title').eq('id', b['book_id']).execute()
+        if bk.data:
+            bd = bk.data[0]
+            supabase.table('books').update({
+                'available_quantity': min(bd['total_quantity'], bd['available_quantity'] + 1)
+            }).eq('id', b['book_id']).execute()
+            qr = (supabase.table('reservations')
+                  .select('*')
+                  .eq('book_id', b['book_id'])
+                  .eq('status', 'waiting')
+                  .order('created_at')
+                  .limit(1)
+                  .execute())
+            if qr.data:
+                nq = qr.data[0]
+                tk = generate_token('BORROW')
+                supabase.table('borrows').insert({
+                    'user_id': nq['user_id'],
+                    'book_id': b['book_id'],
+                    'token': tk,
+                    'status': 'approved_pending_issue',
+                    'created_at': now.isoformat() + 'Z'
+                }).execute()
+                supabase.table('reservations').update({'status': 'notified'}).eq('id', nq['id']).execute()
+                ur = supabase.table('users').select('name', 'email').eq('id', nq['user_id']).execute()
+                if ur.data:
+                    send_email(ur.data[0]['email'], f'Book Available: {bd["title"]}', email_reservation_ready(ur.data[0]['name'], bd['title'], tk))
+
+        ur  = supabase.table('users').select('name', 'email').eq('id', b['user_id']).execute()
+        bk2 = supabase.table('books').select('title').eq('id', b['book_id']).execute()
+        if ur.data and bk2.data:
+            send_email(ur.data[0]['email'], 'Book Returned Successfully', email_return_success(ur.data[0]['name'], bk2.data[0]['title'], fine))
+
+        return jsonify({'success': True, 'fine': fine})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+# ═══ TASK-2: CANCEL PENDING BORROW ═══
+
+@app.route('/cancel-borrow/<borrow_id>', methods=['POST'])
+@login_required
+def cancel_borrow(borrow_id):
+    """Student cancels their own pending borrow request (AJAX-friendly)."""
+    uid = session['user_id']
+    try:
+        r = supabase.table('borrows').select('*').eq('id', borrow_id).eq('user_id', uid).execute()
+        if not r.data:
+            if request.is_json:
+                return jsonify({'error': 'Borrow not found.'}), 404
+            flash('Request not found.', 'danger')
+            return redirect(url_for('my_borrows'))
+
+        b = r.data[0]
+        if b['status'] != 'approved_pending_issue':
+            if request.is_json:
+                return jsonify({'error': f'Cannot cancel — current status is "{b["status"]}". Contact librarian.'}), 400
+            flash('Can only cancel pending requests. Contact librarian for others.', 'warning')
+            return redirect(url_for('my_borrows'))
+
+        # Delete borrow record
+        supabase.table('borrows').delete().eq('id', borrow_id).execute()
+
+        # Restore book quantity
+        bk = supabase.table('books').select('available_quantity', 'total_quantity').eq('id', b['book_id']).execute()
+        if bk.data:
+            bd = bk.data[0]
+            supabase.table('books').update({
+                'available_quantity': min(bd['total_quantity'], bd['available_quantity'] + 1)
+            }).eq('id', b['book_id']).execute()
+
+        if request.is_json:
+            return jsonify({'success': True, 'message': 'Request cancelled. Book is available again.'})
+        flash('Request cancelled. Book is available again. ✅', 'success')
+        return redirect(url_for('my_borrows'))
+    except Exception as e:
+        if request.is_json:
+            return jsonify({'error': str(e)}), 500
+        flash(f'Error: {e}', 'danger')
+        return redirect(url_for('my_borrows'))
+
+
+# ═══ TASK-3: COUNTDOWN TIMER API ═══
+
+@app.route('/api/borrow-deadline/<borrow_id>')
+@login_required
+def api_borrow_deadline(borrow_id):
+    """Return seconds remaining until collection_deadline for a borrow (used by countdown timer)."""
+    uid = session['user_id']
+    try:
+        # Accept admin OR the borrow owner
+        q = supabase.table('borrows').select('collection_deadline', 'status').eq('id', borrow_id)
+        if session.get('role') != 'admin':
+            q = q.eq('user_id', uid)
+        r = q.execute()
+        if not r.data:
+            return jsonify({'error': 'Not found'}), 404
+        b = r.data[0]
+        if b['status'] != 'approved_pending_issue' or not b.get('collection_deadline'):
+            return jsonify({'seconds_remaining': None, 'expired': False})
+        dl   = datetime.fromisoformat(b['collection_deadline'].replace('Z', '+00:00')).replace(tzinfo=None)
+        secs = (dl - utcnow()).total_seconds()
+        return jsonify({'seconds_remaining': max(0, int(secs)), 'expired': secs <= 0})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+# ═══ TASK-3: AUTO-EXPIRY SCHEDULER ═══
+
+def expire_uncollected_borrows():
+    """
+    Scheduler job (runs every 2 minutes): finds approved_pending_issue borrows
+    whose collection_deadline has passed and qr_scanned=False, then:
+    - Sets status='expired'
+    - Restores book quantity
+    - Sends cancellation email to student
+    """
+    if not supabase:
+        return
+    try:
+        now   = utcnow()
+        # Query borrows that are pending collection AND past deadline AND not scanned directly in DB
+        rows  = supabase.table('borrows').select('*').eq('status', 'approved_pending_issue').eq('qr_scanned', False).lt('collection_deadline', now.isoformat() + 'Z').execute().data or []
+        for b in rows:
+            # Mark as expired
+            supabase.table('borrows').update({'status': 'expired'}).eq('id', b['id']).execute()
+            # Restore stock
+            bk = supabase.table('books').select('available_quantity', 'total_quantity', 'title').eq('id', b['book_id']).execute()
+            if bk.data:
+                bd = bk.data[0]
+                supabase.table('books').update({
+                    'available_quantity': min(bd['total_quantity'], bd['available_quantity'] + 1)
+                }).eq('id', b['book_id']).execute()
+                # Notify next in queue
+                qr = supabase.table('reservations').select('*').eq('book_id', b['book_id']).eq('status', 'waiting').order('created_at').limit(1).execute()
+                if qr.data:
+                    nq = qr.data[0]
+                    tk = generate_token('BORROW')
+                    supabase.table('borrows').insert({
+                        'user_id': nq['user_id'], 'book_id': b['book_id'], 'token': tk,
+                        'status': 'approved_pending_issue',
+                        'issued_type': 'digital',
+                        'collection_deadline': (now + timedelta(minutes=COLLECTION_DEADLINE_MINUTES)).isoformat() + 'Z',
+                        'qr_scanned': False,
+                        'created_at': now.isoformat() + 'Z'
+                    }).execute()
+                    supabase.table('reservations').update({'status': 'notified'}).eq('id', nq['id']).execute()
+                    nr = supabase.table('users').select('name', 'email').eq('id', nq['user_id']).execute()
+                    if nr.data:
+                        send_email(nr.data[0]['email'], f'Book Available: {bd["title"]}',
+                                   email_reservation_ready(nr.data[0]['name'], bd['title'], tk))
+            # Email original user
+            ur = supabase.table('users').select('name', 'email').eq('id', b['user_id']).execute()
+            if ur.data:
+                send_email(
+                    ur.data[0]['email'],
+                    'Your book reservation expired',
+                    email_reservation_expired(ur.data[0]['name'], bd['title'] if bk.data else 'your book')
+                )
+        print(f'[Scheduler] expire_uncollected_borrows: processed {len(rows)} pending borrows at {now}')
+    except Exception as e:
+        print(f'[Scheduler] Error in expire_uncollected_borrows: {e}')
+
+
+# Start scheduler when app starts (not in debug reload child process)
+if _SCHEDULER_AVAILABLE:
+    import os as _os
+    if not _os.environ.get('WERKZEUG_RUN_MAIN'):   # avoids double-start in dev
+        _scheduler = BackgroundScheduler(daemon=True)  # type: ignore
+        _scheduler.add_job(expire_uncollected_borrows, 'interval', minutes=15, id='expire_borrows')  # type: ignore
+        _scheduler.start()  # type: ignore
+        print('[Scheduler] Auto-expiry scheduler started (every 15 minutes)')
+else:
+    print('[Scheduler] APScheduler not installed — auto-expiry disabled. Run: pip install apscheduler')
+
+
 if __name__ == '__main__':
     port = int(os.getenv("PORT", 5000))
     app.run(host='0.0.0.0', port=port, debug=False)
+

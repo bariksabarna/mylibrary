@@ -34,8 +34,114 @@ Credit is required if you use any part of this code.
 <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@300;400;500;600;700;800&family=Nunito:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+<style>
+/* ──────── Auth Skeleton Screen ──────── */
+#auth-skeleton {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  background: #050a15;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  transition: opacity 0.4s ease;
+}
+#auth-skeleton.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Shimmer keyframe */
+@keyframes auth-shimmer {
+  0%   { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+.auth-skel-bar {
+  background: linear-gradient(90deg,
+    rgba(255,255,255,0.04) 25%,
+    rgba(255,255,255,0.10) 50%,
+    rgba(255,255,255,0.04) 75%
+  );
+  background-size: 800px 100%;
+  animation: auth-shimmer 1.4s infinite linear;
+  border-radius: 99px;
+}
+
+/* Brand logo skeleton */
+.skel-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 40px;
+}
+.skel-brand-icon {
+  width: 36px; height: 36px;
+  border-radius: 8px;
+}
+.skel-brand-text {
+  width: 120px; height: 22px;
+}
+
+/* Card skeleton */
+.skel-card {
+  width: 100%;
+  max-width: 420px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 20px;
+  padding: 36px 32px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+}
+
+/* Title + subtitle */
+.skel-title  { width: 60%; height: 28px; margin: 0 auto 10px; }
+.skel-sub    { width: 80%; height: 16px; margin: 0 auto 32px; border-radius: 6px; }
+
+/* Form fields */
+.skel-label  { width: 40%; height: 13px; margin-bottom: 8px; }
+.skel-input  { width: 100%; height: 48px; border-radius: 10px; margin-bottom: 20px; }
+.skel-btn    { width: 100%; height: 50px; border-radius: 12px; margin-top: 8px; }
+.skel-footer { width: 70%; height: 14px; border-radius: 6px; margin: 20px auto 0; }
+
+/* Top gradient bar */
+.skel-top-bar {
+  width: 70%; max-width: 300px; height: 2px;
+  background: linear-gradient(90deg, transparent, #00d4aa, #3b82f6, transparent);
+  border-radius: 2px;
+  margin-bottom: 2px;
+  animation: none;
+}
+</style>
 </head>
 <body class="auth-body">
+
+<!-- ══ SKELETON SCREEN ══ -->
+<div id="auth-skeleton">
+  <div class="skel-top-bar"></div>
+
+  <div class="skel-brand">
+    <div class="auth-skel-bar skel-brand-icon"></div>
+    <div class="auth-skel-bar skel-brand-text"></div>
+  </div>
+
+  <div class="skel-card">
+    <div class="auth-skel-bar skel-title"></div>
+    <div class="auth-skel-bar skel-sub"></div>
+
+    <div class="auth-skel-bar skel-label"></div>
+    <div class="auth-skel-bar skel-input"></div>
+
+    <div class="auth-skel-bar skel-label"></div>
+    <div class="auth-skel-bar skel-input"></div>
+
+    <div class="auth-skel-bar skel-btn"></div>
+    <div class="auth-skel-bar skel-footer"></div>
+  </div>
+</div>
+
 <div class="auth-bg-particles"></div>
 
 <!-- Flash Messages -->
@@ -61,5 +167,27 @@ Credit is required if you use any part of this code.
 
 <script src="{{ url_for('static', filename='js/script.js') }}"></script>
 {% block extra_js %}{% endblock %}
+
+<script>
+// Hide skeleton as soon as page is interactive
+(function() {
+  function hideSkeleton() {
+    var s = document.getElementById('auth-skeleton');
+    if (s) {
+      s.classList.add('hidden');
+      setTimeout(function() { s.remove(); }, 450);
+    }
+  }
+  if (document.readyState === 'complete' || document.readyState === 'interactive') {
+    hideSkeleton();
+  } else {
+    document.addEventListener('DOMContentLoaded', hideSkeleton);
+  }
+  // Failsafe: always remove after 3 seconds
+  setTimeout(hideSkeleton, 3000);
+})();
+</script>
+
 </body>
 </html>
+

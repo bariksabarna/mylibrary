@@ -1,42 +1,24 @@
 <!--
-Copyright © Sabarna Barik 
-
-This code is open-source for **educational and non-commercial purposes only**.
-
-You may:
-- Read, study, and learn from this code.
-- Modify or experiment with it for personal learning.
-
-You may NOT:
-- Claim this code as your own.
-- Use this code in commercial projects or for profit without written permission.
-- Distribute this code as your own work.
-
-If you use or adapt this code, you **must give credit** to the original author: Sabarna Barik
-For commercial use or special permissions, contact: sabarnabarik@gmail.com
-
-# Copyright © 2026 Sabarna Barik
-# Non-commercial use only. Credit required if used.
-
-License:
-This project is open-source for learning only.
-Commercial use is prohibited.
-Credit is required if you use any part of this code.
+Copyright © Sabarna Barik
+Non-commercial educational use only. Credit required.
 -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{% block title %}My Library{% endblock %}</title>
+<title>{% block title %}MyLibrary{% endblock %}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@300;400;500;600;700;800&family=Nunito:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%230a1628'/><text y='.9em' font-size='80' x='10'>📚</text></svg>">
 {% block extra_head %}{% endblock %}
 </head>
 <body class="has-bg">
 <div class="bg-overlay"></div>
+
+<!-- Cold start overlay and page loader removed for faster navigation -->
 
 <!-- Navbar -->
 <nav class="glass-nav">
@@ -53,19 +35,31 @@ Credit is required if you use any part of this code.
           <a href="{{ url_for('admin_users') }}" class="nav-link {% if 'users' in request.endpoint %}active{% endif %}"><i class="fa-solid fa-users"></i> Users</a>
           <a href="{{ url_for('admin_books') }}" class="nav-link {% if 'books' in request.endpoint %}active{% endif %}"><i class="fa-solid fa-book-open"></i> Books</a>
           <a href="{{ url_for('admin_borrows') }}" class="nav-link {% if 'borrows' in request.endpoint %}active{% endif %}"><i class="fa-solid fa-list"></i> Borrows</a>
-          <a href="{{ url_for('admin_scan_qr') }}" class="nav-link {% if 'scan' in request.endpoint %}active{% endif %}"><i class="fa-solid fa-qrcode"></i> Scan QR</a>
+          <a href="{{ url_for('admin_counter_issue') }}" class="nav-link {% if 'counter' in request.endpoint %}active{% endif %}"><i class="fa-solid fa-shop"></i> Counter</a>
           <a href="{{ url_for('admin_analytics') }}" class="nav-link {% if 'analytics' in request.endpoint %}active{% endif %}"><i class="fa-solid fa-chart-line"></i> Analytics</a>
           <a href="{{ url_for('admin_promote') }}" class="nav-link {% if 'promote' in request.endpoint %}active{% endif %}"><i class="fa-solid fa-arrow-up"></i> Promote</a>
         {% else %}
           <a href="{{ url_for('index') }}" class="nav-link {% if request.endpoint == 'index' %}active{% endif %}"><i class="fa-solid fa-house"></i> Home</a>
           <a href="{{ url_for('books') }}" class="nav-link {% if request.endpoint == 'books' %}active{% endif %}"><i class="fa-solid fa-book"></i> Books</a>
           <a href="{{ url_for('my_borrows') }}" class="nav-link {% if request.endpoint == 'my_borrows' %}active{% endif %}"><i class="fa-solid fa-bookmark"></i> My Borrows</a>
-          <a href="{{ url_for('library_card') }}" class="nav-link {% if request.endpoint == 'library_card' %}active{% endif %}"><i class="fa-solid fa-id-card"></i> My Card</a>
           <a href="{{ url_for('helpdesk') }}" class="nav-link {% if request.endpoint == 'helpdesk' %}active{% endif %}"><i class="fa-solid fa-headset"></i> Help</a>
         {% endif %}
-        <div class="nav-user">
-          <span class="nav-username"><i class="fa-solid fa-user-circle"></i> {{ session.name.split()[0] }}</span>
-          <a href="{{ url_for('logout') }}" class="btn-logout"><i class="fa-solid fa-right-from-bracket"></i></a>
+        <div class="nav-user-dropdown" id="navUserDropdown">
+          <button class="nav-username" onclick="toggleUserMenu(event)" id="navUserBtn">
+            {% if current_user and current_user.profile_image_url %}
+              <img src="{{ current_user.profile_image_url }}" alt="avatar" class="nav-avatar-img">
+            {% else %}
+              <i class="fa-solid fa-user-circle"></i>
+            {% endif %}
+            {{ session.name.split()[0] }}
+            <i class="fa-solid fa-chevron-down nav-chevron"></i>
+          </button>
+          <div class="nav-dropdown-menu" id="navDropMenu">
+            {% if session.role != 'admin' %}
+            <a href="{{ url_for('user_profile') }}" class="nav-dropdown-item"><i class="fa-solid fa-user-pen"></i> My Profile</a>
+            {% endif %}
+            <a href="{{ url_for('logout') }}" class="nav-dropdown-item nav-dropdown-danger"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+          </div>
         </div>
       {% endif %}
     </div>
@@ -95,6 +89,27 @@ Credit is required if you use any part of this code.
 </footer>
 
 <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+
+<script>
+// Cold start overlay and page loader removed for faster navigation
+
+// --- Add loading="lazy" to ALL images that don't already have it ---
+document.querySelectorAll('img:not([loading])').forEach(img => img.setAttribute('loading','lazy'));
+
+// --- User dropdown menu ---
+function toggleUserMenu(e) {
+  e.stopPropagation();
+  const menu = document.getElementById('navDropMenu');
+  if (menu) menu.classList.toggle('open');
+}
+document.addEventListener('click', function(e) {
+  const dd = document.getElementById('navDropMenu');
+  const btn = document.getElementById('navUserBtn');
+  if (dd && btn && !btn.contains(e.target)) dd.classList.remove('open');
+});
+</script>
+
 {% block extra_js %}{% endblock %}
 </body>
 </html>
+

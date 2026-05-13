@@ -22,3 +22,4 @@ idna
 urllib3
 charset-normalizer
 StrEnum
+APScheduler==3.10.4

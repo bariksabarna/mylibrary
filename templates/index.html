@@ -1,31 +1,9 @@
 <!--
-Copyright © Sabarna Barik 
-
-This code is open-source for **educational and non-commercial purposes only**.
-
-You may:
-- Read, study, and learn from this code.
-- Modify or experiment with it for personal learning.
-
-You may NOT:
-- Claim this code as your own.
-- Use this code in commercial projects or for profit without written permission.
-- Distribute this code as your own work.
-
-If you use or adapt this code, you **must give credit** to the original author: Sabarna Barik
-For commercial use or special permissions, contact: sabarnabarik@gmail.com
-
-# Copyright © 2026 Sabarna Barik
-# Non-commercial use only. Credit required if used.
-
-License:
-This project is open-source for learning only.
-Commercial use is prohibited.
-Credit is required if you use any part of this code.
+Copyright © Sabarna Barik
+Non-commercial educational use only. Credit required.
 -->
-
 {% extends 'base.html' %}
-{% block title %}Dashboard - MyLibrary{% endblock %}
+{% block title %}Dashboard — MyLibrary{% endblock %}
 {% block content %}
 <div class="page-container">
   <div class="page-header">
@@ -33,8 +11,21 @@ Credit is required if you use any part of this code.
     <p>Your library at a glance</p>
   </div>
 
-  <!-- Stats Row -->
-  <div class="stats-row">
+  <!-- TASK-8: Skeleton Stats Row -->
+  <div class="stats-row" id="skelStats">
+    {% for _ in range(3) %}
+    <div class="stat-card" style="display:flex;align-items:center;gap:1rem;">
+      <div class="skeleton" style="width:44px;height:44px;border-radius:12px;flex-shrink:0;"></div>
+      <div style="flex:1;display:flex;flex-direction:column;gap:8px;">
+        <div class="skeleton" style="height:22px;width:50%;border-radius:6px;"></div>
+        <div class="skeleton" style="height:12px;width:75%;border-radius:4px;"></div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Real Stats Row -->
+  <div class="stats-row" id="realStats" style="display:none;">
     <div class="stat-card">
       <div class="stat-icon"><i class="fa-solid fa-book-open-reader"></i></div>
       <div class="stat-info">
@@ -66,7 +57,27 @@ Credit is required if you use any part of this code.
     </div>
   </div>
 
-  <!-- Active Borrows -->
+  <!-- TASK-8: Skeleton Active Borrows -->
+  <section class="section" id="skelBorrowCards">
+    <div class="section-header">
+      <div class="skeleton" style="height:20px;width:160px;border-radius:6px;"></div>
+    </div>
+    <div class="borrow-cards">
+      {% for _ in range(2) %}
+      <div class="borrow-card glass-card" style="display:flex;gap:1rem;align-items:flex-start;padding:1rem;">
+        <div class="skeleton" style="width:60px;height:82px;border-radius:8px;flex-shrink:0;"></div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:10px;padding-top:4px;">
+          <div class="skeleton" style="height:16px;width:80%;border-radius:5px;"></div>
+          <div class="skeleton" style="height:12px;width:55%;border-radius:5px;"></div>
+          <div class="skeleton" style="height:28px;width:40%;border-radius:8px;"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- Real Active Borrows -->
+  <div id="realBorrowCards" style="display:none;">
   {% if active_borrows %}
   <section class="section">
     <div class="section-header">
@@ -113,9 +124,29 @@ Credit is required if you use any part of this code.
     </div>
   </section>
   {% endif %}
+  </div>
 
-  <!-- Recent Books -->
-  <section class="section">
+  <!-- TASK-8: Skeleton Recent Books -->
+  <section class="section" id="skelRecentBooks">
+    <div class="section-header">
+      <div class="skeleton" style="height:20px;width:180px;border-radius:6px;"></div>
+    </div>
+    <div class="books-grid">
+      {% for _ in range(4) %}
+      <div class="book-card glass-card">
+        <div class="skeleton" style="width:100%;height:140px;border-radius:10px 10px 0 0;"></div>
+        <div class="book-info" style="display:flex;flex-direction:column;gap:8px;padding:10px;">
+          <div class="skeleton" style="height:14px;width:85%;border-radius:5px;"></div>
+          <div class="skeleton" style="height:11px;width:60%;border-radius:5px;"></div>
+          <div class="skeleton" style="height:10px;width:40%;border-radius:99px;"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- Real Recent Books -->
+  <section class="section" id="realRecentBooks" style="display:none;">
     <div class="section-header">
       <h2><i class="fa-solid fa-sparkles"></i> Recently Added</h2>
       <a href="{{ url_for('books') }}" class="btn-link">Browse All <i class="fa-solid fa-arrow-right"></i></a>
@@ -139,8 +170,39 @@ Credit is required if you use any part of this code.
           <span class="book-cat">{{ book.category or 'General' }}</span>
         </div>
       </a>
+      {% else %}
+      <div class="empty-state glass-card" style="grid-column:1/-1;">
+        <i class="fa-solid fa-book-open"></i>
+        <h3>No books yet</h3>
+        <p>Ask your admin to add some books!</p>
+      </div>
       {% endfor %}
     </div>
   </section>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// TASK-8: Swap all skeletons → real content together
+(function(){
+  function revealAll() {
+    [
+      ['skelStats',       'realStats',       'flex'],
+      ['skelBorrowCards', 'realBorrowCards',  'block'],
+      ['skelRecentBooks', 'realRecentBooks',  'block'],
+    ].forEach(function(pair){
+      var s = document.getElementById(pair[0]);
+      var r = document.getElementById(pair[1]);
+      if (s) { s.style.transition='opacity .35s'; s.style.opacity='0'; setTimeout(function(){s.remove();}, 360); }
+      if (r) { r.style.display=pair[2]; r.style.opacity='0'; r.style.transition='opacity .35s'; setTimeout(function(){r.style.opacity='1';}, 30); }
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', revealAll);
+  } else {
+    revealAll();
+  }
+})();
+</script>
 {% endblock %}

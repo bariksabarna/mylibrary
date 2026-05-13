@@ -39,15 +39,17 @@ Credit is required if you use any part of this code.
       <div class="search-bar">
         <div class="search-input-wrap">
           <i class="fa-solid fa-search"></i>
-          <input type="text" name="q" id="searchInput" placeholder="Search by title, author, trade..." value="{{ search }}" autocomplete="off">
-          <button type="button" class="voice-btn" id="voiceBtn" title="Voice Search"><i class="fa-solid fa-microphone"></i></button>
+          <input type="text" name="q" id="searchInput" placeholder="Search by title, author, trade..."
+            value="{{ search }}" autocomplete="off">
+          <button type="button" class="voice-btn" id="voiceBtn" title="Voice Search"><i
+              class="fa-solid fa-microphone"></i></button>
           <button type="submit" class="search-btn"><i class="fa-solid fa-search"></i> Search</button>
         </div>
         <div id="searchSuggestions" class="search-suggestions"></div>
       </div>
       <div class="filter-row">
-        <input type="text" name="trade" placeholder="Filter by trade..." value="{{ trade }}">
-        <select name="semester" onchange="this.form.submit()">
+        <input type="text" name="trade" class="glass-input" placeholder="Filter by trade..." value="{{ trade }}">
+        <select name="semester" class="glass-input" onchange="this.form.submit()">
           <option value="">All Semesters</option>
           {% for s in ['1','2','3','4','5','6'] %}
           <option value="{{ s }}" {% if semester==s %}selected{% endif %}>Semester {{ s }}</option>
@@ -55,7 +57,7 @@ Credit is required if you use any part of this code.
         </select>
         <button type="submit" class="btn-sm btn-primary">Apply</button>
         {% if search or trade or semester %}
-        <a href="{{ url_for('books') }}" class="btn-sm btn-outline">Clear <i class="fa-solid fa-xmark"></i></a>
+        <a href="{{ url_for('books') }}" class="btn-sm btn-secondary">Clear <i class="fa-solid fa-xmark"></i></a>
         {% endif %}
       </div>
     </form>
@@ -67,131 +69,162 @@ Credit is required if you use any part of this code.
     <span id="voiceText">Listening...</span>
   </div>
 
-  {% if books %}
-  <!-- Amazon/Flipkart-style Product Card Grid -->
-  <div class="product-grid">
-    {% for book in books %}
-    <a href="{{ url_for('book_detail', book_id=book.id) }}" class="product-card">
-      <!-- Cover Image -->
-      <div class="product-img-wrap">
-        {% if book.get('cover_url') %}
+  <!-- TASK-8: Skeleton Cards (show while page paints) -->
+  <div class="product-grid" id="skeletonGrid" aria-hidden="true">
+    {% for _ in range(8) %}
+    <div class="skeleton-card">
+      <div class="skeleton-cover skeleton"></div>
+      <div class="skeleton-body">
+        <div class="skeleton-title skeleton"></div>
+        <div class="skeleton-author skeleton"></div>
+        <div class="skeleton-tag skeleton"></div>
+        <div class="skeleton-btn skeleton"></div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Real content — hidden until JS shows it -->
+  <div id="realBooksGrid" style="display:none;">
+
+    {% if books %}
+    <!-- Amazon/Flipkart-style Product Card Grid -->
+    <div class="product-grid">
+
+      {% for book in books %}
+      <a href="{{ url_for('book_detail', book_id=book.id) }}" class="product-card">
+        <!-- Cover Image -->
+        <div class="product-img-wrap">
+          {% if book.get('cover_url') %}
           <img src="{{ book.cover_url }}" alt="{{ book.title }}" loading="lazy">
-        {% else %}
+          {% else %}
           <div class="product-img-ph">
             <i class="fa-solid fa-book"></i>
             <span>{{ book.title[:2].upper() }}</span>
           </div>
-        {% endif %}
-        <!-- Availability badge top-left -->
-        <div class="product-avail-badge {% if book.available_quantity > 0 %}in-stock{% else %}out-stock{% endif %}">
-          {% if book.available_quantity > 0 %}
-            <i class="fa-solid fa-circle-check"></i> In Stock
-          {% else %}
-            <i class="fa-solid fa-clock"></i> Queue
           {% endif %}
-        </div>
-        <!-- Qty indicator top-right -->
-        <div class="product-qty-tag">{{ book.available_quantity }}/{{ book.total_quantity }}</div>
-      </div>
-
-      <!-- Product Info -->
-      <div class="product-info">
-        <h3 class="product-title" title="{{ book.title }}">{{ book.title }}</h3>
-        <p class="product-author"><i class="fa-solid fa-user-pen"></i> {{ book.author or 'Unknown Author' }}</p>
-
-        <div class="product-tags">
-          {% if book.trade %}<span class="ptag ptag-trade">{{ book.trade }}</span>{% endif %}
-          {% if book.semester %}<span class="ptag ptag-sem">Sem {{ book.semester }}</span>{% endif %}
+          <!-- Qty indicator top-right -->
+          <div class="product-qty-tag">{{ book.available_quantity }}/{{ book.total_quantity }}</div>
         </div>
 
-        <!-- Availability Info -->
-        <div class="product-rating" style="gap: 6px; padding-top: 4px;">
-          <span class="rating-count" style="font-weight: 700; color: #a5b4fc;">
-            <i class="fa-solid fa-layer-group"></i> {{ book.available_quantity }} available
-          </span>
-          <span style="font-size: 0.75rem; color: var(--text-muted);">
-            (of {{ book.total_quantity }} total)
-          </span>
-        </div>
+        <!-- Product Info -->
+        <div class="product-info">
+          <h3 class="product-title" title="{{ book.title }}">{{ book.title }}</h3>
+          <p class="product-author"><i class="fa-solid fa-user-pen"></i> {{ book.author or 'Unknown Author' }}</p>
 
-        <!-- Price-style borrow info -->
-        <div class="product-borrow-info">
-          <span class="borrow-free">Free to Borrow</span>
-          <span class="borrow-days"><i class="fa-regular fa-clock"></i> 30-day loan</span>
-        </div>
+          <div class="product-tags">
+            {% if book.trade %}<span class="ptag ptag-trade">{{ book.trade }}</span>{% endif %}
+            {% if book.semester %}<span class="ptag ptag-sem">Sem {{ book.semester }}</span>{% endif %}
+          </div>
 
-        <div class="product-fine">
-          <i class="fa-solid fa-info-circle"></i> ₹5/day after due date
-        </div>
 
-        <!-- CTA Button -->
-        <button class="product-cta {% if book.available_quantity > 0 %}cta-borrow{% else %}cta-queue{% endif %}">
-          {% if book.available_quantity > 0 %}
+
+          <div class="product-borrow-info" style="margin-top: 5px;">
+            {% if book.available_quantity > 0 %}
+            <span class="borrow-free" style="color: #4ade80;"><i class="fa-solid fa-circle-check"></i> In Stock</span>
+            {% else %}
+            <span class="borrow-free" style="color: #ef4444;"><i class="fa-solid fa-clock"></i> Not Available</span>
+            {% endif %}
+          </div>
+
+          <!-- CTA Button -->
+          <button class="product-cta {% if book.available_quantity > 0 %}cta-borrow{% else %}cta-queue{% endif %}">
+            {% if book.available_quantity > 0 %}
             <i class="fa-solid fa-hand-holding-heart"></i> Borrow Now
-          {% else %}
+            {% else %}
             <i class="fa-solid fa-list-ol"></i> Join Queue
-          {% endif %}
-        </button>
-      </div>
-    </a>
-    {% endfor %}
-  </div>
+            {% endif %}
+          </button>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
 
-  <!-- Pagination -->
-  {% if total_pages > 1 %}
-  <div class="pagination">
-    {% if page > 1 %}<a href="{{ url_for('books', page=page-1, q=search, trade=trade, semester=semester) }}" class="page-btn"><i class="fa-solid fa-chevron-left"></i></a>{% endif %}
-    {% for p in range(1, total_pages+1) %}
+    <!-- Pagination -->
+    {% if total_pages > 1 %}
+    <div class="pagination">
+      {% if page > 1 %}<a href="{{ url_for('books', page=page-1, q=search, trade=trade, semester=semester) }}"
+        class="page-btn"><i class="fa-solid fa-chevron-left"></i></a>{% endif %}
+      {% for p in range(1, total_pages+1) %}
       {% if p == page %}<span class="page-btn active">{{ p }}</span>
-      {% elif p == 1 or p == total_pages or (p >= page-2 and p <= page+2) %}<a href="{{ url_for('books', page=p, q=search, trade=trade, semester=semester) }}" class="page-btn">{{ p }}</a>
-      {% elif p == page-3 or p == page+3 %}<span class="page-dots">…</span>{% endif %}
-    {% endfor %}
-    {% if page < total_pages %}<a href="{{ url_for('books', page=page+1, q=search, trade=trade, semester=semester) }}" class="page-btn"><i class="fa-solid fa-chevron-right"></i></a>{% endif %}
-  </div>
-  {% endif %}
+      {% elif p == 1 or p == total_pages or (p >= page-2 and p <= page+2) %}<a
+        href="{{ url_for('books', page=p, q=search, trade=trade, semester=semester) }}" class="page-btn">{{ p }}</a>
+        {% elif p == page-3 or p == page+3 %}<span class="page-dots">…</span>{% endif %}
+        {% endfor %}
+        {% if page < total_pages %}<a
+          href="{{ url_for('books', page=page+1, q=search, trade=trade, semester=semester) }}" class="page-btn"><i
+            class="fa-solid fa-chevron-right"></i></a>{% endif %}
+    </div>
+    {% endif %}
 
-  {% else %}
-  <div class="empty-state glass-card">
-    <i class="fa-solid fa-book-open"></i>
-    <h3>No books found</h3>
-    <p>Try adjusting your search or filters.</p>
-    <a href="{{ url_for('books') }}" class="btn-primary">Clear Filters</a>
-  </div>
-  {% endif %}
-</div>
+    {% else %}
+    <div class="empty-state glass-card">
+      <i class="fa-solid fa-book-open"></i>
+      <h3>No books found 📚</h3>
+      <p>Try different keywords or clear your filters.</p>
+      <a href="{{ url_for('books') }}" class="btn-primary">Clear Filters</a>
+    </div>
+    {% endif %}
+
+  </div><!-- end #realBooksGrid -->
+
+</div><!-- end page-container -->
 
 <script>
-// Voice Search
-const voiceBtn = document.getElementById('voiceBtn');
-const searchInput = document.getElementById('searchInput');
-if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const recog = new SR(); recog.lang='en-IN'; recog.interimResults=true;
-  recog.onstart = () => { document.getElementById('voiceStatus').style.display='flex'; voiceBtn.classList.add('active'); };
-  recog.onresult = e => {
-    const t = Array.from(e.results).map(r=>r[0].transcript).join('');
-    searchInput.value = t; document.getElementById('voiceText').textContent = t;
-    if (e.results[e.results.length-1].isFinal) { document.getElementById('voiceStatus').style.display='none'; voiceBtn.classList.remove('active'); document.getElementById('searchForm').submit(); }
-  };
-  recog.onerror = recog.onend = () => { document.getElementById('voiceStatus').style.display='none'; voiceBtn.classList.remove('active'); };
-  voiceBtn.addEventListener('click', () => recog.start());
-} else { voiceBtn.style.display='none'; }
+  //  skeleton → real content on load ──
+  function showBooks() {
+    const skel = document.getElementById('skeletonGrid');
+    const real = document.getElementById('realBooksGrid');
+    if (skel) { skel.style.transition = 'opacity .3s'; skel.style.opacity = '0'; setTimeout(() => skel.remove(), 320); }
+    if (real) { real.style.display = 'block'; real.style.opacity = '0'; real.style.transition = 'opacity .3s'; setTimeout(() => real.style.opacity = '1', 10); }
+  }
+  // Show real content as soon as DOM is ready
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', showBooks);
+  } else {
+    showBooks();
+  }
 
-// Search Suggestions
-let timer;
-searchInput.addEventListener('input', function() {
-  clearTimeout(timer);
-  const q = this.value.trim();
-  if (q.length < 2) { document.getElementById('searchSuggestions').innerHTML=''; return; }
-  timer = setTimeout(() => {
-    fetch(`/api/search-suggestions?q=${encodeURIComponent(q)}`).then(r=>r.json()).then(data => {
-      const el = document.getElementById('searchSuggestions');
-      if (!data.length) { el.innerHTML=''; return; }
-      el.innerHTML = data.map(b=>`<div class="suggestion" onclick="document.getElementById('searchInput').value='${b.title.replace(/'/g,"\\'")}';document.getElementById('searchForm').submit()">
+  // Voice Search
+  const voiceBtn = document.getElementById('voiceBtn');
+  const searchInput = document.getElementById('searchInput');
+  if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const recog = new SR(); recog.lang = 'en-IN'; recog.interimResults = true;
+    recog.onstart = () => { document.getElementById('voiceStatus').style.display = 'flex'; voiceBtn.classList.add('active'); };
+    recog.onresult = e => {
+      const t = Array.from(e.results).map(r => r[0].transcript).join('');
+      searchInput.value = t; document.getElementById('voiceText').textContent = t;
+      if (e.results[e.results.length - 1].isFinal) { document.getElementById('voiceStatus').style.display = 'none'; voiceBtn.classList.remove('active'); document.getElementById('searchForm').submit(); }
+    };
+    recog.onerror = recog.onend = () => { document.getElementById('voiceStatus').style.display = 'none'; voiceBtn.classList.remove('active'); };
+    voiceBtn.addEventListener('click', () => recog.start());
+  } else { voiceBtn.style.display = 'none'; }
+
+  // Search Suggestions
+  let timer;
+  searchInput.addEventListener('input', function () {
+    clearTimeout(timer);
+    const q = this.value.trim();
+    if (q.length < 2) { document.getElementById('searchSuggestions').innerHTML = ''; return; }
+    // Show skeleton suggestions while loading
+    const sugEl = document.getElementById('searchSuggestions');
+    sugEl.innerHTML = [1, 2, 3].map(() => `
+    <div class="skeleton-search-item">
+      <div class="skeleton-avatar skeleton"></div>
+      <div class="skeleton-text-block">
+        <div class="skeleton-line-1 skeleton"></div>
+        <div class="skeleton-line-2 skeleton"></div>
+      </div>
+    </div>`).join('');
+    timer = setTimeout(() => {
+      fetch(`/api/search-suggestions?q=${encodeURIComponent(q)}`).then(r => r.json()).then(data => {
+        if (!data.length) { sugEl.innerHTML = ''; return; }
+        sugEl.innerHTML = data.map(b => `<div class="suggestion" onclick="document.getElementById('searchInput').value='${b.title.replace(/'/g, "\\'")}';document.getElementById('searchForm').submit()">
         <i class="fa-solid fa-book"></i><span>${b.title}</span><small>${b.author}</small></div>`).join('');
-    });
-  }, 300);
-});
-document.addEventListener('click', e => { if(!e.target.closest('.search-bar')) document.getElementById('searchSuggestions').innerHTML=''; });
+      }).catch(() => sugEl.innerHTML = '');
+    }, 300);
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('.search-bar')) document.getElementById('searchSuggestions').innerHTML = ''; });
 </script>
 {% endblock %}
