@@ -250,13 +250,14 @@ Non-commercial educational use only. Credit required.
 <style>
 .counter-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:1.5rem;}
 @media(max-width:768px){.counter-grid{grid-template-columns:1fr;}}
-.counter-panel{padding:1.5rem;position:relative;}
+.counter-panel{padding:1.5rem;position:relative;z-index:1;}
+.search-box{position:relative;z-index:2;}
 .panel-title{font-size:1rem;font-weight:700;margin-bottom:.4rem;display:flex;align-items:center;gap:.5rem;color:#2dd4bf;}
 .panel-hint{margin:0 0 .9rem 0;font-size:.85rem;color:var(--text-muted);}
 .search-box{position:relative;}
 .search-icon{position:absolute;left:.9rem;top:50%;transform:translateY(-50%);color:rgba(255,255,255,.4);pointer-events:none;}
 #studentSearchInput,#bookSearchInput{padding-left:2.5rem;}
-.live-dropdown{position:absolute;top:calc(100% + .3rem);left:0;right:0;background:rgba(15,25,50,.97);border:1px solid rgba(45,212,191,.3);border-radius:12px;max-height:min(50vh,280px);overflow-y:auto;overscroll-behavior:contain;z-index:999;box-shadow:0 8px 32px rgba(0,0,0,.5);backdrop-filter:blur(16px);-webkit-overflow-scrolling:touch;padding-right:4px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,0.3) transparent;}
+.live-dropdown{position:absolute;top:calc(100% + .3rem);left:0;right:0;background:rgba(15,25,50,.97);border:1px solid rgba(45,212,191,.3);border-radius:12px;max-height:min(50vh,280px);overflow-y:auto;overscroll-behavior:contain;z-index:4000;box-shadow:0 8px 32px rgba(0,0,0,.5);backdrop-filter:blur(16px);-webkit-overflow-scrolling:touch;padding-right:4px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,0.3) transparent;}
 .live-dropdown::-webkit-scrollbar{width:8px;}
 .live-dropdown::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.2);border-radius:10px;}
 .live-dropdown::-webkit-scrollbar-track{background:transparent;}
@@ -277,7 +278,7 @@ Non-commercial educational use only. Credit required.
 .selected-cover{width:44px;height:60px;object-fit:cover;border-radius:6px;flex-shrink:0;}
 .selected-name{font-weight:700;font-size:1rem;margin-bottom:.2rem;}
 .selected-meta{font-size:.8rem;color:rgba(255,255,255,.6);line-height:1.5;}
-.manual-return-panel{margin-bottom:1.5rem;}
+.manual-return-panel{margin-bottom:1.5rem;position:relative;z-index:0;}
 .manual-search{position:relative;margin:0 0 10px 0;}
 .manual-search i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:.85rem;}
 .manual-search input{padding-left:36px;}
