@@ -1,230 +1,284 @@
-<!--
-Copyright © Sabarna Barik 
-
-This code is open-source for **educational and non-commercial purposes only**.
-
-You may:
-- Read, study, and learn from this code.
-- Modify or experiment with it for personal learning.
-
-You may NOT:
-- Claim this code as your own.
-- Use this code in commercial projects or for profit without written permission.
-- Distribute this code as your own work.
-
-If you use or adapt this code, you **must give credit** to the original author: Sabarna Barik
-For commercial use or special permissions, contact: sabarnabarik@gmail.com
-
-# Copyright © 2026 Sabarna Barik
-# Non-commercial use only. Credit required if used.
-
-License:
-This project is open-source for learning only.
-Commercial use is prohibited.
-Credit is required if you use any part of this code.
--->
-
 {% extends 'base.html' %}
 {% block title %}Books — MyLibrary{% endblock %}
+
+{% block extra_head %}
+<style>
+    .glass-card {
+        background: rgba(16, 24, 39, 0.6);
+        backdrop-filter: blur(12px);
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        border: 1px solid rgba(124, 58, 237, 0.1);
+    }
+    .glass-card:hover {
+        transform: translateY(-4px);
+        background: rgba(27, 35, 51, 0.8);
+        box-shadow: 0 0 30px rgba(124, 58, 237, 0.12);
+        border: 1px solid rgba(124, 58, 237, 0.3);
+    }
+    .glow-hover:hover {
+        box-shadow: 0 0 20px rgba(210, 187, 255, 0.3);
+    }
+    .skeleton {
+        animation: skeleton-loading 1s linear infinite alternate;
+    }
+    @keyframes skeleton-loading {
+        0% { background-color: rgba(255, 255, 255, 0.05); }
+        100% { background-color: rgba(255, 255, 255, 0.1); }
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="page-container">
-  <div class="page-header">
-    <h1><i class="fa-solid fa-book-open"></i> Library Collection</h1>
-    <p>{{ total }} books available</p>
-  </div>
-
-  <!-- Search -->
-  <div class="glass-card search-wrapper">
-    <form method="GET" action="{{ url_for('books') }}" id="searchForm">
-      <div class="search-bar">
-        <div class="search-input-wrap">
-          <i class="fa-solid fa-search"></i>
-          <input type="text" name="q" id="searchInput" placeholder="Search by title, author, trade..."
-            value="{{ search }}" autocomplete="off">
-          <button type="button" class="voice-btn" id="voiceBtn" title="Voice Search"><i
-              class="fa-solid fa-microphone"></i></button>
-          <button type="submit" class="search-btn"><i class="fa-solid fa-search"></i> Search</button>
+<!-- Search & Filter Section -->
+<section class="mb-section-gap w-full mt-6">
+    <form method="GET" action="{{ url_for('books') }}" id="searchForm" class="flex flex-col md:flex-row gap-4 items-end bg-[#18202f] rounded-xl p-6 shadow-sm border border-[#2d3545]">
+        
+        <div class="flex-1 w-full relative">
+            <label class="block font-label-muted text-label-muted mb-2 uppercase tracking-wider text-outline">Search Catalog</label>
+            <div class="relative flex items-center">
+                <span class="material-symbols-outlined absolute left-4 text-outline">search</span>
+                <input name="q" id="searchInput" class="w-full bg-[#060e1d] border border-[#2d3545] focus:border-primary rounded-xl py-3 pl-12 pr-12 text-on-surface outline-none transition-all focus:ring-1 focus:ring-primary/30" placeholder="Search by title, author, or ISBN..." type="text" value="{{ search }}" autocomplete="off">
+                <button type="button" id="voiceBtn" class="absolute right-4 text-outline hover:text-primary transition-colors focus:outline-none" title="Voice Search">
+                    <span class="material-symbols-outlined">mic</span>
+                </button>
+            </div>
+            <!-- Search suggestions overlay -->
+            <div id="searchSuggestions" class="absolute top-full left-0 w-full mt-2 bg-[#18202f] border border-[#2d3545] rounded-xl shadow-2xl z-50 overflow-hidden hidden"></div>
         </div>
-        <div id="searchSuggestions" class="search-suggestions"></div>
-      </div>
-      <div class="filter-row">
-        <input type="text" name="trade" class="glass-input" placeholder="Filter by trade..." value="{{ trade }}">
-        <select name="semester" class="glass-input" onchange="this.form.submit()">
-          <option value="">All Semesters</option>
-          {% for s in ['1','2','3','4','5','6'] %}
-          <option value="{{ s }}" {% if semester==s %}selected{% endif %}>Semester {{ s }}</option>
-          {% endfor %}
-        </select>
-        <button type="submit" class="btn-sm btn-primary">Apply</button>
-        {% if search or trade or semester %}
-        <a href="{{ url_for('books') }}" class="btn-sm btn-secondary">Clear <i class="fa-solid fa-xmark"></i></a>
-        {% endif %}
-      </div>
+
+        <div class="w-full md:w-48">
+            <label class="block font-label-muted text-label-muted mb-2 uppercase tracking-wider text-outline">Trade/Department</label>
+            <select name="trade" class="w-full bg-[#060e1d] border border-[#2d3545] focus:border-primary rounded-xl py-3 px-4 text-on-surface outline-none transition-all focus:ring-1 focus:ring-primary/30 appearance-none cursor-pointer">
+                <option value="">All Trades</option>
+                {% for t in ['DCST','DME','DCE','DE','DEE','DCHEM'] %}
+                <option value="{{ t }}" {% if trade|upper == t %}selected{% endif %}>{{ t }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="w-full md:w-48">
+            <label class="block font-label-muted text-label-muted mb-2 uppercase tracking-wider text-outline">Semester</label>
+            <select name="semester" class="w-full bg-[#060e1d] border border-[#2d3545] focus:border-primary rounded-xl py-3 px-4 text-on-surface outline-none appearance-none cursor-pointer">
+                <option value="">All Semesters</option>
+                {% for s in ['1','2','3','4','5','6','7','8'] %}
+                <option value="{{ s }}" {% if semester == s %}selected{% endif %}>Semester {{ s }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="flex gap-3 w-full md:w-auto">
+            <button type="submit" class="bg-[#7c3aed] hover:bg-[#732ee4] text-[#ede0ff] px-6 py-3 rounded-xl font-semibold glow-hover transition-all flex items-center justify-center gap-2 flex-1 md:flex-none">
+                <span class="material-symbols-outlined">filter_list</span> Apply
+            </button>
+            {% if search or trade or semester %}
+            <a href="{{ url_for('books') }}" class="bg-[#2d3545] hover:bg-[#101827] text-white px-4 py-3 rounded-xl font-semibold transition-all flex items-center justify-center gap-2 border border-[#4a4455] no-underline">
+                <span class="material-symbols-outlined text-[20px]">close</span>
+            </a>
+            {% endif %}
+        </div>
     </form>
-  </div>
+    
+    <!-- Voice Status -->
+    <div id="voiceStatus" class="hidden items-center gap-2 mt-4 text-[#d2bbff] bg-[#7c3aed]/10 border border-[#7c3aed]/20 px-4 py-2 rounded-lg max-w-fit">
+        <span class="material-symbols-outlined animate-pulse">mic</span>
+        <span id="voiceText" class="text-sm font-medium">Listening...</span>
+    </div>
+</section>
 
-  <!-- Voice Status -->
-  <div id="voiceStatus" class="voice-status" style="display:none;">
-    <i class="fa-solid fa-microphone-lines fa-beat"></i>
-    <span id="voiceText">Listening...</span>
-  </div>
-
-  <!-- TASK-8: Skeleton Cards (show while page paints) -->
-  <div class="product-grid" id="skeletonGrid" aria-hidden="true">
+<!-- Skeleton Loading Grid (Hidden by default, used if you add async loading) -->
+<section id="skeletonGrid" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-gutter mb-section-gap">
     {% for _ in range(8) %}
-    <div class="skeleton-card">
-      <div class="skeleton-cover skeleton"></div>
-      <div class="skeleton-body">
-        <div class="skeleton-title skeleton"></div>
-        <div class="skeleton-author skeleton"></div>
-        <div class="skeleton-tag skeleton"></div>
-        <div class="skeleton-btn skeleton"></div>
-      </div>
+    <div class="glass-card rounded-xl overflow-hidden flex flex-col h-[400px]">
+        <div class="relative aspect-[3/4] skeleton w-full"></div>
+        <div class="p-4 flex flex-col flex-1 gap-2">
+            <div class="skeleton h-4 w-1/3 rounded"></div>
+            <div class="skeleton h-6 w-3/4 rounded mt-2"></div>
+            <div class="skeleton h-4 w-1/2 rounded mb-4"></div>
+            <div class="skeleton h-10 w-full rounded mt-auto"></div>
+        </div>
     </div>
     {% endfor %}
-  </div>
+</section>
 
-  <!-- Real content — hidden until JS shows it -->
-  <div id="realBooksGrid" style="display:none;">
-
-    {% if books %}
-    <!-- Amazon/Flipkart-style Product Card Grid -->
-    <div class="product-grid">
-
-      {% for book in books %}
-      <a href="{{ url_for('book_detail', book_id=book.id) }}" class="product-card">
-        <!-- Cover Image -->
-        <div class="product-img-wrap">
-          {% if book.get('cover_url') %}
-          <img src="{{ book.cover_url }}" alt="{{ book.title }}" loading="lazy">
-          {% else %}
-          <div class="product-img-ph">
-            <i class="fa-solid fa-book"></i>
-            <span>{{ book.title[:2].upper() }}</span>
-          </div>
-          {% endif %}
-          <!-- Qty indicator top-right -->
-          <div class="product-qty-tag">{{ book.available_quantity }}/{{ book.total_quantity }}</div>
-        </div>
-
-        <!-- Product Info -->
-        <div class="product-info">
-          <h3 class="product-title" title="{{ book.title }}">{{ book.title }}</h3>
-          <p class="product-author"><i class="fa-solid fa-user-pen"></i> {{ book.author or 'Unknown Author' }}</p>
-
-          <div class="product-tags">
-            {% if book.trade %}<span class="ptag ptag-trade">{{ book.trade }}</span>{% endif %}
-            {% if book.semester %}<span class="ptag ptag-sem">Sem {{ book.semester }}</span>{% endif %}
-          </div>
-
-
-
-          <div class="product-borrow-info" style="margin-top: 5px;">
-            {% if book.available_quantity > 0 %}
-            <span class="borrow-free" style="color: #4ade80;"><i class="fa-solid fa-circle-check"></i> In Stock</span>
+<!-- Catalog Grid -->
+{% if books %}
+<section id="realBooksGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-gutter mb-section-gap">
+    {% for book in books %}
+    <div class="glass-card rounded-xl overflow-hidden flex flex-col group relative">
+        <a href="{{ url_for('book_detail', book_id=book.id) }}" class="block relative aspect-[3/4] overflow-hidden bg-[#060e1d]">
+            {% if book.get('cover_url') %}
+            <img src="{{ book.cover_url }}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" alt="{{ book.title }}" loading="lazy">
             {% else %}
-            <span class="borrow-free" style="color: #ef4444;"><i class="fa-solid fa-clock"></i> Not Available</span>
+            <div class="w-full h-full flex items-center justify-center text-[#958da1] bg-[#0b1322] transition-transform duration-500 group-hover:scale-110">
+                <span class="material-symbols-outlined text-[64px] opacity-20">book</span>
+            </div>
             {% endif %}
-          </div>
-
-          <!-- CTA Button -->
-          <button class="product-cta {% if book.available_quantity > 0 %}cta-borrow{% else %}cta-queue{% endif %}">
-            {% if book.available_quantity > 0 %}
-            <i class="fa-solid fa-hand-holding-heart"></i> Borrow Now
+            
+            <div class="absolute top-3 right-3 flex flex-col gap-2">
+                {% if book.get('available_quantity', 0) > 0 %}
+                    <span class="bg-emerald-500/10 text-emerald-400 text-xs font-bold px-2.5 py-1 rounded-lg backdrop-blur-md border border-emerald-500/20 shadow-lg">Available</span>
+                {% else %}
+                    <span class="bg-[#ffb4ab]/10 text-[#ffb4ab] text-xs font-bold px-2.5 py-1 rounded-lg backdrop-blur-md border border-[#ffb4ab]/20 shadow-lg">Out of Stock</span>
+                {% endif %}
+            </div>
+        </a>
+        
+        <div class="p-4 flex flex-col flex-1">
+            <span class="font-label-muted text-label-muted text-[#adc6ff] mb-1 line-clamp-1 uppercase tracking-wider text-[10px]">
+                {% if book.trade %}{{ book.trade|upper }} {% if book.semester %}- Sem {{ book.semester }}{% endif %}{% else %}General{% endif %}
+            </span>
+            <a href="{{ url_for('book_detail', book_id=book.id) }}" class="font-title-md text-title-md text-[#dbe2f8] hover:text-[#d2bbff] mb-1 line-clamp-2 transition-colors no-underline">
+                {{ book.title }}
+            </a>
+            <p class="font-body-sm text-body-sm text-[#ccc3d8] mb-4 line-clamp-1">{{ book.author }}</p>
+            
+            {% if session.user_id %}
+                {% if session.role != 'admin' %}
+                    {% if book.get('available_quantity', 0) > 0 %}
+                        <form method="POST" action="{{ url_for('borrow_book', book_id=book.id) }}" class="mt-auto">
+                            <button type="submit" class="w-full bg-[#7c3aed] hover:bg-[#732ee4] text-white py-2.5 rounded-lg transition-all font-semibold text-sm flex items-center justify-center gap-2 shadow-[0_0_12px_rgba(124,58,237,0.3)]">
+                                <span class="material-symbols-outlined text-[18px]" style="font-variation-settings:'FILL' 1;">bookmark_add</span> Borrow Now
+                            </button>
+                        </form>
+                    {% else %}
+                        <form method="POST" action="{{ url_for('borrow_book', book_id=book.id) }}" class="mt-auto">
+                            <button type="submit" class="w-full border border-[#adc6ff]/40 text-[#adc6ff] hover:bg-[#adc6ff]/10 py-2.5 rounded-lg transition-all font-semibold text-sm flex items-center justify-center gap-2">
+                                <span class="material-symbols-outlined text-[18px]">queue</span> Join Queue
+                            </button>
+                        </form>
+                    {% endif %}
+                {% else %}
+                    <a href="{{ url_for('admin_edit_book', book_id=book.id) }}" class="mt-auto w-full border border-[#7c3aed] text-[#d2bbff] hover:bg-[#7c3aed]/20 py-2.5 rounded-lg transition-all font-semibold text-sm flex items-center justify-center gap-2 no-underline text-center">
+                        <span class="material-symbols-outlined text-[18px]">edit</span> Edit Book
+                    </a>
+                {% endif %}
             {% else %}
-            <i class="fa-solid fa-list-ol"></i> Join Queue
+                <a href="{{ url_for('login') }}" class="mt-auto w-full border border-[#adc6ff] text-[#adc6ff] hover:bg-[#adc6ff]/10 py-2.5 rounded-lg transition-all font-semibold text-sm flex items-center justify-center gap-2 no-underline text-center">
+                    Login to Reserve
+                </a>
             {% endif %}
-          </button>
         </div>
-      </a>
-      {% endfor %}
     </div>
-
-    <!-- Pagination -->
-    {% if total_pages > 1 %}
-    <div class="pagination">
-      {% if page > 1 %}<a href="{{ url_for('books', page=page-1, q=search, trade=trade, semester=semester) }}"
-        class="page-btn"><i class="fa-solid fa-chevron-left"></i></a>{% endif %}
-      {% for p in range(1, total_pages+1) %}
-      {% if p == page %}<span class="page-btn active">{{ p }}</span>
-      {% elif p == 1 or p == total_pages or (p >= page-2 and p <= page+2) %}<a
-        href="{{ url_for('books', page=p, q=search, trade=trade, semester=semester) }}" class="page-btn">{{ p }}</a>
-        {% elif p == page-3 or p == page+3 %}<span class="page-dots">…</span>{% endif %}
-        {% endfor %}
-        {% if page < total_pages %}<a
-          href="{{ url_for('books', page=page+1, q=search, trade=trade, semester=semester) }}" class="page-btn"><i
-            class="fa-solid fa-chevron-right"></i></a>{% endif %}
+    {% endfor %}
+</section>
+{% else %}
+<section class="flex flex-col items-center justify-center py-20 px-4 text-center glass-card rounded-2xl mb-section-gap">
+    <div class="w-24 h-24 rounded-full bg-[#18202f] flex items-center justify-center mb-6 border border-[#2d3545]">
+        <span class="material-symbols-outlined text-[48px] text-[#4a4455]">search_off</span>
     </div>
+    <h3 class="font-headline-lg text-2xl text-[#dbe2f8] mb-2 font-bold">No books found</h3>
+    <p class="text-[#ccc3d8] max-w-md">We couldn't find any books matching your current search criteria. Try adjusting your filters or search terms.</p>
+    {% if search or trade or semester %}
+    <a href="{{ url_for('books') }}" class="mt-6 bg-[#7c3aed] text-white px-6 py-2.5 rounded-xl font-medium hover:bg-[#732ee4] transition-colors no-underline">Clear all filters</a>
     {% endif %}
+</section>
+{% endif %}
+{% endblock %}
 
-    {% else %}
-    <div class="empty-state glass-card">
-      <i class="fa-solid fa-book-open"></i>
-      <h3>No books found 📚</h3>
-      <p>Try different keywords or clear your filters.</p>
-      <a href="{{ url_for('books') }}" class="btn-primary">Clear Filters</a>
-    </div>
-    {% endif %}
-
-  </div><!-- end #realBooksGrid -->
-
-</div><!-- end page-container -->
-
+{% block extra_js %}
 <script>
-  //  skeleton → real content on load ──
-  function showBooks() {
-    const skel = document.getElementById('skeletonGrid');
-    const real = document.getElementById('realBooksGrid');
-    if (skel) { skel.style.transition = 'opacity .3s'; skel.style.opacity = '0'; setTimeout(() => skel.remove(), 320); }
-    if (real) { real.style.display = 'block'; real.style.opacity = '0'; real.style.transition = 'opacity .3s'; setTimeout(() => real.style.opacity = '1', 10); }
-  }
-  // Show real content as soon as DOM is ready
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', showBooks);
-  } else {
-    showBooks();
-  }
+    // Simple micro-interaction for book cards
+    document.querySelectorAll('.glass-card').forEach(card => {
+        card.addEventListener('mousedown', () => {
+            card.style.transform = 'scale(0.98) translateY(0)';
+        });
+        card.addEventListener('mouseup', () => {
+            card.style.transform = 'scale(1) translateY(-4px)';
+        });
+    });
 
-  // Voice Search
-  const voiceBtn = document.getElementById('voiceBtn');
-  const searchInput = document.getElementById('searchInput');
-  if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const recog = new SR(); recog.lang = 'en-IN'; recog.interimResults = true;
-    recog.onstart = () => { document.getElementById('voiceStatus').style.display = 'flex'; voiceBtn.classList.add('active'); };
-    recog.onresult = e => {
-      const t = Array.from(e.results).map(r => r[0].transcript).join('');
-      searchInput.value = t; document.getElementById('voiceText').textContent = t;
-      if (e.results[e.results.length - 1].isFinal) { document.getElementById('voiceStatus').style.display = 'none'; voiceBtn.classList.remove('active'); document.getElementById('searchForm').submit(); }
-    };
-    recog.onerror = recog.onend = () => { document.getElementById('voiceStatus').style.display = 'none'; voiceBtn.classList.remove('active'); };
-    voiceBtn.addEventListener('click', () => recog.start());
-  } else { voiceBtn.style.display = 'none'; }
+    // Voice search logic
+    const voiceBtn = document.getElementById('voiceBtn');
+    const searchInput = document.getElementById('searchInput');
+    const searchForm = document.getElementById('searchForm');
+    const voiceStatus = document.getElementById('voiceStatus');
+    const voiceText = document.getElementById('voiceText');
 
-  // Search Suggestions
-  let timer;
-  searchInput.addEventListener('input', function () {
-    clearTimeout(timer);
-    const q = this.value.trim();
-    if (q.length < 2) { document.getElementById('searchSuggestions').innerHTML = ''; return; }
-    // Show skeleton suggestions while loading
-    const sugEl = document.getElementById('searchSuggestions');
-    sugEl.innerHTML = [1, 2, 3].map(() => `
-    <div class="skeleton-search-item">
-      <div class="skeleton-avatar skeleton"></div>
-      <div class="skeleton-text-block">
-        <div class="skeleton-line-1 skeleton"></div>
-        <div class="skeleton-line-2 skeleton"></div>
-      </div>
-    </div>`).join('');
-    timer = setTimeout(() => {
-      fetch(`/api/search-suggestions?q=${encodeURIComponent(q)}`).then(r => r.json()).then(data => {
-        if (!data.length) { sugEl.innerHTML = ''; return; }
-        sugEl.innerHTML = data.map(b => `<div class="suggestion" onclick="document.getElementById('searchInput').value='${b.title.replace(/'/g, "\\'")}';document.getElementById('searchForm').submit()">
-        <i class="fa-solid fa-book"></i><span>${b.title}</span><small>${b.author}</small></div>`).join('');
-      }).catch(() => sugEl.innerHTML = '');
-    }, 300);
-  });
-  document.addEventListener('click', e => { if (!e.target.closest('.search-bar')) document.getElementById('searchSuggestions').innerHTML = ''; });
+    if (voiceBtn && ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const recognition = new SpeechRecognition();
+        
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        recognition.lang = 'en-US';
+
+        voiceBtn.addEventListener('click', () => {
+            recognition.start();
+            voiceStatus.style.display = 'flex';
+            voiceBtn.classList.add('text-primary');
+        });
+
+        recognition.onresult = (event) => {
+            const result = event.results[0][0].transcript;
+            searchInput.value = result;
+            voiceStatus.style.display = 'none';
+            voiceBtn.classList.remove('text-primary');
+            searchForm.submit();
+        };
+
+        recognition.onerror = (event) => {
+            console.error('Speech recognition error', event.error);
+            voiceText.textContent = 'Error: ' + event.error;
+            setTimeout(() => {
+                voiceStatus.style.display = 'none';
+                voiceBtn.classList.remove('text-primary');
+                voiceText.textContent = 'Listening...';
+            }, 2000);
+        };
+
+        recognition.onend = () => {
+            if(voiceStatus.style.display === 'flex') {
+                voiceStatus.style.display = 'none';
+                voiceBtn.classList.remove('text-primary');
+            }
+        };
+    } else if(voiceBtn) {
+        voiceBtn.style.display = 'none';
+    }
+
+    // Auto complete UI
+    let debounceTimer;
+    searchInput.addEventListener('input', function() {
+        clearTimeout(debounceTimer);
+        const q = this.value.trim();
+        const suggBox = document.getElementById('searchSuggestions');
+        
+        if (q.length < 2) {
+            suggBox.classList.add('hidden');
+            return;
+        }
+        
+        debounceTimer = setTimeout(() => {
+            fetch(`/api/search_suggest?q=${encodeURIComponent(q)}`)
+            .then(res => res.json())
+            .then(data => {
+                if(data.length > 0) {
+                    let html = '<div class="py-2">';
+                    data.forEach(item => {
+                        html += `
+                        <a href="/books/${item.id}" class="flex items-center gap-3 px-4 py-2 hover:bg-[#2d3545] transition-colors no-underline">
+                            <span class="material-symbols-outlined text-[#958da1] text-[18px]">menu_book</span>
+                            <div class="flex flex-col">
+                                <span class="text-sm font-medium text-white">${item.title}</span>
+                                <span class="text-[11px] text-[#958da1]">${item.author || 'Unknown Author'}</span>
+                            </div>
+                        </a>`;
+                    });
+                    html += '</div>';
+                    suggBox.innerHTML = html;
+                    suggBox.classList.remove('hidden');
+                } else {
+                    suggBox.classList.add('hidden');
+                }
+            }).catch(() => suggBox.classList.add('hidden'));
+        }, 300);
+    });
+
+    // Close suggestions when clicking outside
+    document.addEventListener('click', function(e) {
+        if(!document.getElementById('searchInput').contains(e.target)) {
+            document.getElementById('searchSuggestions').classList.add('hidden');
+        }
+    });
 </script>
 {% endblock %}

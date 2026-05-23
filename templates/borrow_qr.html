@@ -1,67 +1,144 @@
-<!--
-Copyright © Sabarna Barik 
-
-This code is open-source for **educational and non-commercial purposes only**.
-
-You may:
-- Read, study, and learn from this code.
-- Modify or experiment with it for personal learning.
-
-You may NOT:
-- Claim this code as your own.
-- Use this code in commercial projects or for profit without written permission.
-- Distribute this code as your own work.
-
-If you use or adapt this code, you **must give credit** to the original author: Sabarna Barik
-For commercial use or special permissions, contact: sabarnabarik@gmail.com
-
-# Copyright © 2026 Sabarna Barik
-# Non-commercial use only. Credit required if used.
-
-License:
-This project is open-source for learning only.
-Commercial use is prohibited.
-Credit is required if you use any part of this code.
--->
-
 {% extends 'base.html' %}
-{% block title %}Borrow QR - MyLibrary{% endblock %}
+{% block title %}Borrow QR | MyLibrary{% endblock %}
+
+{% block extra_head %}
+<style>
+    .glass-card {
+        background: rgba(24, 32, 47, 0.8);
+        backdrop-filter: blur(12px);
+        box-shadow: 0 0 30px rgba(124, 58, 237, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .neon-glow {
+        box-shadow: 0 0 20px rgba(124, 58, 237, 0.4);
+    }
+    .qr-gradient {
+        background: linear-gradient(135deg, #d2bbff 0%, #7c3aed 100%);
+        padding: 12px;
+        border-radius: 20px;
+    }
+    .animate-pulse-slow {
+        animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: .7; }
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="page-container">
-  <div class="qr-page glass-card">
-    <div class="qr-header">
-      <div class="qr-icon-wrap success"><i class="fa-solid fa-qrcode"></i></div>
-      <h2>Show This QR Code</h2>
-      <p>Present at the library counter to collect your book</p>
-    </div>
-    <div class="qr-content">
-      <div class="qr-book-info">
-        {% if book.get('cover_url') %}
-          <img src="{{ book.cover_url }}" alt="Cover" class="qr-book-cover">
-        {% endif %}
-        <div>
-          <h3>{{ book.get('title','') }}</h3>
-          <p>{{ book.get('author','') }}</p>
+<main class="flex-grow flex items-center justify-center px-container-padding pt-10 pb-12">
+    <div class="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 gap-gutter items-center">
+        
+        <!-- Left Info Section -->
+        <div class="lg:col-span-5 space-y-6 order-2 lg:order-1">
+            <div class="space-y-2">
+                <span class="px-3 py-1 bg-primary-container/20 text-primary font-label-muted text-label-muted rounded-full inline-block border border-primary/20">ACTIVE SESSION</span>
+                <h1 class="font-headline-xl text-headline-xl text-on-surface">Confirm Borrowing</h1>
+                <p class="font-body-lg text-body-lg text-on-surface-variant leading-relaxed">Present this code at the library counter to finalize your checkout for the following item.</p>
+            </div>
+            
+            <div class="p-6 rounded-xl bg-surface-container border border-outline-variant/30 space-y-4 shadow-lg">
+                <div class="flex gap-4">
+                    <div class="w-16 h-24 rounded-lg bg-[#060e1d] overflow-hidden shrink-0">
+                        {% if book.get('cover_url') %}
+                            <img class="w-full h-full object-cover" src="{{ book.cover_url }}" alt="Cover">
+                        {% else %}
+                            <div class="w-full h-full flex items-center justify-center text-[#958da1]">
+                                <span class="material-symbols-outlined text-[32px] opacity-20">book</span>
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="space-y-1">
+                        <h3 class="font-title-md text-title-md text-on-surface line-clamp-2">{{ book.get('title','') }}</h3>
+                        <p class="font-body-sm text-body-sm text-on-surface-variant">{{ book.get('author','') }}</p>
+                        <p class="font-label-muted text-label-muted text-primary">TOKEN: {{ borrow.token }}</p>
+                    </div>
+                </div>
+                
+                <div class="h-px bg-outline-variant/20 w-full"></div>
+                
+                <div class="flex justify-between items-center">
+                    <div>
+                        <p class="font-label-muted text-label-muted text-on-surface-variant">STUDENT ID</p>
+                        <p class="font-title-md text-title-md text-on-surface">{{ user.get('reg_number') or 'N/A' }}</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="font-label-muted text-label-muted text-on-surface-variant">NAME</p>
+                        <p class="font-title-md text-title-md text-on-surface">{{ session.name }}</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex gap-4">
+                <a href="{{ url_for('my_borrows') }}" class="flex-1 py-3 px-6 bg-primary-container text-on-primary-container font-title-md text-title-md rounded-xl hover:scale-[1.02] transition-all duration-200 text-center no-underline hover:text-white">
+                    Back to Borrows
+                </a>
+            </div>
         </div>
-      </div>
-      <div class="qr-image-wrap">
-        <img src="data:image/png;base64,{{ qr_data }}" alt="QR Code" class="qr-image">
-      </div>
-      <div class="qr-token">
-        <span>Token:</span>
-        <code>{{ borrow.token }}</code>
-      </div>
-      <div class="qr-status">
-        <span class="status-badge status-approved_pending_issue"><i class="fa-solid fa-clock"></i> Waiting for Issue</span>
-      </div>
+        
+        <!-- Right QR Section -->
+        <div class="lg:col-span-7 flex justify-center order-1 lg:order-2">
+            <div class="glass-card p-10 rounded-[32px] w-full max-w-md flex flex-col items-center relative overflow-hidden">
+                <!-- Background Glow Effect -->
+                <div class="absolute -top-24 -right-24 w-64 h-64 bg-primary/20 blur-[80px] rounded-full pointer-events-none"></div>
+                <div class="absolute -bottom-24 -left-24 w-64 h-64 bg-[#adc6ff]/10 blur-[80px] rounded-full pointer-events-none"></div>
+                
+                <div class="qr-gradient mb-8 relative group">
+                    <div class="bg-[#060e1d] p-6 rounded-[20px] transition-transform duration-500 group-hover:scale-[0.98]">
+                        <div class="relative w-64 h-64 bg-white p-2 rounded-lg">
+                            <div class="w-full h-full bg-white flex items-center justify-center overflow-hidden">
+                                <img src="data:image/png;base64,{{ qr_data }}" alt="Borrow QR Code" class="w-full h-full object-contain">
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Scanning Animation Lines -->
+                    <div class="absolute inset-0 pointer-events-none border-2 border-primary/20 rounded-[20px] animate-pulse-slow"></div>
+                </div>
+                
+                <div class="text-center space-y-4">
+                    <div class="inline-flex items-center gap-2 px-4 py-2 bg-[#7c3aed]/10 border border-[#7c3aed]/20 rounded-full">
+                        <span class="material-symbols-outlined text-[#d2bbff] text-[18px]">verified</span>
+                        <span class="font-title-md text-title-md text-[#d2bbff]">Valid Token</span>
+                    </div>
+                    <p class="font-body-sm text-body-sm text-on-surface-variant max-w-[240px]" id="expireText">
+                        Code is ready. Expires in <span id="countdown" class="font-bold text-primary">15:00</span>. Ensure the librarian scans the full frame.
+                    </p>
+                </div>
+            </div>
+        </div>
+        
     </div>
-    <div class="qr-instructions">
-      <div class="instruction"><i class="fa-solid fa-1 step-num"></i><span>Go to the library counter</span></div>
-      <div class="instruction"><i class="fa-solid fa-2 step-num"></i><span>Show this QR code / token</span></div>
-      <div class="instruction"><i class="fa-solid fa-3 step-num"></i><span>Librarian verifies token &amp; issues book</span></div>
-      <div class="instruction"><i class="fa-solid fa-4 step-num"></i><span>Collect your book!</span></div>
-    </div>
-    <a href="{{ url_for('my_borrows') }}" class="btn-outline"><i class="fa-solid fa-arrow-left"></i> My Borrows</a>
-  </div>
-</div>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Vanilla JS for hover atmospheric movement
+    document.addEventListener('mousemove', (e) => {
+        const cards = document.querySelectorAll('.glass-card');
+        const x = (e.clientX / window.innerWidth - 0.5) * 20;
+        const y = (e.clientY / window.innerHeight - 0.5) * 20;
+        
+        cards.forEach(card => {
+            card.style.transform = `perspective(1000px) rotateX(${-y * 0.2}deg) rotateY(${x * 0.2}deg)`;
+        });
+    });
+
+    // Simple Countdown logic for "Session expires"
+    let seconds = 900; // 15 mins
+    const countdownTimer = setInterval(() => {
+        seconds--;
+        if (seconds <= 0) {
+            clearInterval(countdownTimer);
+            document.getElementById('expireText').innerHTML = "<span class='text-error font-bold'>Token Expired. Please request again.</span>";
+            document.querySelector('.qr-gradient .bg-\\[\\#060e1d\\]').classList.add('opacity-30', 'grayscale');
+            return;
+        }
+        let m = Math.floor(seconds / 60);
+        let s = seconds % 60;
+        document.getElementById('countdown').innerText = `${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+    }, 1000);
+</script>
 {% endblock %}

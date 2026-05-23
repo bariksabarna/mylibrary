@@ -1,85 +1,74 @@
-<!--
-Copyright © Sabarna Barik 
-
-This code is open-source for **educational and non-commercial purposes only**.
-
-You may:
-- Read, study, and learn from this code.
-- Modify or experiment with it for personal learning.
-
-You may NOT:
-- Claim this code as your own.
-- Use this code in commercial projects or for profit without written permission.
-- Distribute this code as your own work.
-
-If you use or adapt this code, you **must give credit** to the original author: Sabarna Barik
-For commercial use or special permissions, contact: sabarnabarik@gmail.com
-
-# Copyright © 2026 Sabarna Barik
-# Non-commercial use only. Credit required if used.
-
-License:
-This project is open-source for learning only.
-Commercial use is prohibited.
-Credit is required if you use any part of this code.
--->
-
 {% extends 'base.html' %}
 {% block title %}Promote Students - MyLibrary{% endblock %}
 {% block content %}
-<div class="page-container">
-  <div class="page-header">
-    <h1><i class="fa-solid fa-arrow-up"></i> Student Promotion</h1>
-    <p>Promote students to the next year. Order: 3rd → Passout, then 2nd → 3rd, then 1st → 2nd.</p>
+<div class="flex flex-col gap-6">
+
+  <div>
+    <h1 class="font-['Inter'] text-4xl text-white font-bold tracking-tight flex items-center gap-3">
+      <span class="material-symbols-outlined text-[#7c3aed] text-4xl">upgrade</span> Student Promotion
+    </h1>
+    <p class="font-['Inter'] text-sm text-[#8b94ac] mt-1">Promote students to the next year. Order: 3rd → Passout, then 2nd → 3rd, then 1st → 2nd.</p>
   </div>
 
   {% for group in [('3rd','passout',students_3rd),('2nd','3rd',students_2nd),('1st','2nd',students_1st)] %}
-  <div class="glass-card promote-section">
-    <div class="promote-header">
-      <h3>
-        <span class="year-badge">{{ group[0] }} Year</span>
-        <i class="fa-solid fa-arrow-right"></i>
-        <span class="year-badge {{ 'passout-badge' if group[1] == 'passout' else '' }}">{{ group[1]|title }}</span>
-      </h3>
-      <span class="count-pill">{{ group[2]|length }} students</span>
+  <div class="bg-[#101827] rounded-2xl border border-[#1f2937]/30 shadow-lg overflow-hidden">
+    <div class="bg-[#1a2333]/50 border-b border-[#1f2937]/50 px-6 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <span class="inline-flex items-center px-3 py-1 rounded-lg bg-[#7c3aed]/10 text-[#d2bbff] border border-[#7c3aed]/20 text-sm font-bold font-['Inter']">{{ group[0] }} Year</span>
+        <span class="material-symbols-outlined text-[#8b94ac] text-[18px]">arrow_forward</span>
+        <span class="inline-flex items-center px-3 py-1 rounded-lg {% if group[1] == 'passout' %}bg-[#f59e0b]/10 text-[#f59e0b] border border-[#f59e0b]/20{% else %}bg-[#10b981]/10 text-[#10b981] border border-[#10b981]/20{% endif %} text-sm font-bold font-['Inter']">{{ group[1]|title }}</span>
+      </div>
+      <span class="font-['Inter'] text-xs text-[#8b94ac] bg-[#1f2937] px-2.5 py-1 rounded-full">{{ group[2]|length }} students</span>
     </div>
 
     {% if group[2] %}
     <form method="POST" action="{{ url_for('admin_do_promote') }}" onsubmit="return confirmPromote('{{ group[0] }}', '{{ group[1] }}')">
       <input type="hidden" name="from_year" value="{{ group[0] }}">
-      <div class="promote-search">
-        <input type="text" placeholder="Search by name or reg number..." oninput="filterPromote(this, 'list{{ group[0] }}')">
+      <div class="p-4 border-b border-[#1f2937]/50">
+        <input type="text" placeholder="Search by name or reg number..."
+          oninput="filterPromote(this, 'list{{ group[0] }}')"
+          class="w-full bg-[#050816] border border-[#1f2937] rounded-xl py-2.5 px-4 text-white placeholder-[#8b94ac]/50 focus:outline-none focus:border-[#7c3aed] transition-all font-['Inter'] text-sm">
       </div>
-      <div class="students-checklist" id="list{{ group[0] }}">
+      <div id="list{{ group[0] }}" class="max-h-72 overflow-y-auto divide-y divide-[#1f2937]/30">
         {% for s in group[2] %}
-        <label class="student-check-item" data-name="{{ s.name|lower }}" data-reg="{{ (s.reg_number or '')|lower }}">
-          <input type="checkbox" name="exclude" value="{{ s.id }}" class="exclude-check">
-          <div class="student-check-info">
+        <label class="flex items-center justify-between px-5 py-3 cursor-pointer hover:bg-[#1a2333]/30 transition-colors student-check-item"
+          data-name="{{ s.name|lower }}" data-reg="{{ (s.reg_number or '')|lower }}">
+          <div class="flex items-center gap-3">
             {% if s.get('profile_image_url') %}
-              <img src="{{ s.profile_image_url }}" class="sc-avatar">
+              <img src="{{ s.profile_image_url }}" class="w-9 h-9 rounded-full object-cover border border-[#1f2937] flex-shrink-0">
             {% else %}
-              <div class="sc-avatar-ph"><i class="fa-solid fa-user"></i></div>
+              <div class="w-9 h-9 rounded-full bg-[#1f2937] flex items-center justify-center flex-shrink-0">
+                <span class="material-symbols-outlined text-[18px] text-[#4a4455]">person</span>
+              </div>
             {% endif %}
-            <div>
-              <strong>{{ s.name }}</strong>
-              <p>{{ s.email }}</p>
-              {% if s.reg_number %}<code>{{ s.reg_number }}</code>{% endif %}
+            <div class="flex flex-col">
+              <strong class="font-['Inter'] text-sm text-white">{{ s.name }}</strong>
+              <span class="font-['Inter'] text-xs text-[#8b94ac]">{{ s.email }}</span>
+              {% if s.reg_number %}<code class="font-mono text-[10px] text-[#adc6ff] bg-[#0566d9]/10 px-1.5 py-0.5 rounded mt-0.5 self-start">{{ s.reg_number }}</code>{% endif %}
             </div>
           </div>
-          <span class="exclude-label">Exclude</span>
+          <div class="flex items-center gap-2 flex-shrink-0">
+            <span class="font-['Inter'] text-xs text-[#8b94ac]">Exclude</span>
+            <input type="checkbox" name="exclude" value="{{ s.id }}" class="exclude-check w-4 h-4 accent-[#7c3aed]">
+          </div>
         </label>
         {% endfor %}
       </div>
-      <div class="promote-footer">
-        <p class="text-muted text-sm"><i class="fa-solid fa-info-circle"></i> Checked students will be excluded from promotion.</p>
-        <button type="submit" class="btn-{{ 'danger' if group[1] == 'passout' else 'primary' }} btn-lg">
-          <i class="fa-solid fa-arrow-up"></i>
+      <div class="px-6 py-4 border-t border-[#1f2937]/50 flex items-center justify-between gap-4 flex-wrap">
+        <p class="font-['Inter'] text-xs text-[#8b94ac] flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[14px]">info</span> Checked students will be excluded from promotion.
+        </p>
+        <button type="submit" class="{% if group[1] == 'passout' %}bg-[#93000a]/80 hover:bg-[#93000a] shadow-[0_0_20px_rgba(147,0,10,0.3)]{% else %}bg-[#7c3aed] hover:bg-[#7645e0] shadow-[0_0_20px_rgba(124,58,237,0.3)]{% endif %} text-white px-6 py-3 rounded-xl font-['Inter'] text-sm font-semibold transition-all border-none cursor-pointer flex items-center gap-2">
+          <span class="material-symbols-outlined text-[18px]">upgrade</span>
           Promote {{ group[0] }} → {{ group[1]|title }}
         </button>
       </div>
     </form>
     {% else %}
-    <div class="empty-state-sm"><i class="fa-solid fa-users-slash"></i> No {{ group[0] }} year students</div>
+    <div class="p-10 flex flex-col items-center gap-3 text-center">
+      <span class="material-symbols-outlined text-[40px] text-[#1f2937]">group_off</span>
+      <span class="font-['Inter'] text-sm text-[#8b94ac]">No {{ group[0] }} year students found.</span>
+    </div>
     {% endif %}
   </div>
   {% endfor %}
@@ -95,7 +84,6 @@ function filterPromote(input, listId) {
   });
 }
 function confirmPromote(from, to) {
-  const count = document.querySelectorAll(`input[name="from_year"][value="${from}"]`).length;
   return confirm(`Promote all eligible ${from} year students to ${to}? This cannot be undone.`);
 }
 </script>

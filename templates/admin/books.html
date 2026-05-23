@@ -1,282 +1,112 @@
-<!--
-Copyright © Sabarna Barik 
-
-This code is open-source for **educational and non-commercial purposes only**.
-
-You may:
-- Read, study, and learn from this code.
-- Modify or experiment with it for personal learning.
-
-You may NOT:
-- Claim this code as your own.
-- Use this code in commercial projects or for profit without written permission.
-- Distribute this code as your own work.
-
-If you use or adapt this code, you **must give credit** to the original author: Sabarna Barik
-For commercial use or special permissions, contact: sabarnabarik@gmail.com
-
-# Copyright © 2026 Sabarna Barik
-# Non-commercial use only. Credit required if used.
-
-License:
-This project is open-source for learning only.
-Commercial use is prohibited.
-Credit is required if you use any part of this code.
--->
-
 {% extends 'base.html' %}
 {% block title %}Manage Books - MyLibrary{% endblock %}
 {% block content %}
-<div class="page-container">
-  <div class="page-header">
-    <h1><i class="fa-solid fa-book-open"></i> Book Management</h1>
-    <a href="{{ url_for('admin_add_book') }}" class="btn-primary"><i class="fa-solid fa-plus"></i> Add Book</a>
+<div class="flex flex-col gap-6">
+
+  <div class="flex items-center justify-between gap-4 flex-wrap">
+    <h1 class="font-['Inter'] text-4xl text-white font-bold tracking-tight flex items-center gap-3">
+      <span class="material-symbols-outlined text-[#10b981] text-4xl">menu_book</span> Book Management
+    </h1>
+    <a href="{{ url_for('admin_add_book') }}" class="bg-[#10b981] hover:bg-[#059669] text-white px-5 py-2.5 rounded-xl font-['Inter'] text-sm font-semibold transition-colors flex items-center gap-2 no-underline shadow-[0_0_20px_rgba(16,185,129,0.25)] whitespace-nowrap">
+      <span class="material-symbols-outlined text-[18px]">add</span> Add Book
+    </a>
   </div>
 
-  <!-- ══ CONTROLS ══ -->
-  <div class="glass-card" style="padding: 14px 18px; margin-bottom: 20px;">
-    <form method="GET" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-      <div style="position: relative; flex: 1; min-width: 250px;">
-        <i class="fa-solid fa-search" style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted);"></i>
-        <input type="text" name="q" class="glass-input" style="padding-left: 40px; width: 100%; border-radius: 99px;" placeholder="Search books by title, author, trade..." value="{{ search }}" autocomplete="off">
-      </div>
-      <button type="submit" class="btn-primary" style="border-radius: 99px; padding: 10px 22px;"><i class="fa-solid fa-search"></i> Search</button>
-      {% if search %}<a href="{{ url_for('admin_books') }}" class="btn-secondary" style="border-radius: 99px; padding: 10px 16px;"><i class="fa-solid fa-xmark"></i> Clear</a>{% endif %}
-    </form>
-  </div>
+  <!-- Search -->
+  <form method="GET" class="flex gap-3 items-center">
+    <div class="relative flex-1 min-w-[200px]">
+      <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-[#8b94ac]">search</span>
+      <input type="text" name="q" value="{{ search }}" placeholder="Search books by title, author, trade..." autocomplete="off"
+        class="w-full bg-[#101827] border border-[#1f2937] rounded-full py-2.5 pl-10 pr-4 text-white placeholder-[#8b94ac]/50 focus:outline-none focus:border-[#7c3aed] transition-all font-['Inter'] text-sm">
+    </div>
+    <button type="submit" class="bg-[#7c3aed] hover:bg-[#7645e0] text-white px-5 py-2.5 rounded-full font-['Inter'] text-sm font-semibold transition-colors border-none cursor-pointer flex items-center gap-2">
+      <span class="material-symbols-outlined text-[16px]">search</span> Search
+    </button>
+    {% if search %}
+    <a href="{{ url_for('admin_books') }}" class="bg-[#1f2937] hover:bg-[#1a2333] text-white px-4 py-2.5 rounded-full font-['Inter'] text-sm font-medium transition-colors no-underline border border-[#1f2937] flex items-center gap-1.5">
+      <span class="material-symbols-outlined text-[16px]">close</span> Clear
+    </a>
+    {% endif %}
+  </form>
 
-  <!-- ══ BOOK GRID ══ -->
-  <div class="book-grid">
+  <!-- Book Grid -->
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
     {% for book in books %}
-    <div class="book-card">
-      <div class="book-card-cover">
+    <div class="bg-[#101827] rounded-2xl border border-[#1f2937]/30 shadow-lg overflow-hidden flex flex-col group hover:-translate-y-2 hover:shadow-[0_16px_40px_rgba(0,0,0,0.5)] hover:border-[#10b981]/30 transition-all duration-300">
+      <!-- Cover -->
+      <div class="relative h-40 bg-[#050816] flex items-center justify-center overflow-hidden flex-shrink-0">
         {% if book.get('cover_url') %}
-          <img src="{{ book.cover_url }}" alt="Cover">
+          <img src="{{ book.cover_url }}" alt="{{ book.title }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
         {% else %}
-          <div class="book-card-ph"><i class="fa-solid fa-book"></i></div>
+          <span class="material-symbols-outlined text-[48px] text-[#1f2937]">book</span>
         {% endif %}
-        <div class="book-actions">
-          <a href="{{ url_for('admin_edit_book', book_id=book.id) }}" class="b-btn edit-btn" title="Edit Book"><i class="fa-solid fa-pen"></i></a>
-          <form method="POST" action="{{ url_for('admin_delete_book', book_id=book.id) }}" style="margin:0;" onsubmit="return confirm('Delete this book?')">
-            <button class="b-btn del-btn" title="Delete Book"><i class="fa-solid fa-trash"></i></button>
+        <!-- Hover Actions -->
+        <div class="absolute top-2 right-2 flex gap-1.5 opacity-0 group-hover:opacity-100 -translate-y-2 group-hover:translate-y-0 transition-all duration-300">
+          <a href="{{ url_for('admin_edit_book', book_id=book.id) }}" title="Edit Book"
+            class="w-8 h-8 rounded-full bg-[#0566d9]/90 hover:bg-[#0566d9] text-white flex items-center justify-center no-underline shadow-lg transition-transform hover:scale-110">
+            <span class="material-symbols-outlined text-[14px]">edit</span>
+          </a>
+          <form method="POST" action="{{ url_for('admin_delete_book', book_id=book.id) }}" onsubmit="return confirm('Delete this book?')">
+            <button title="Delete Book" class="w-8 h-8 rounded-full bg-[#93000a]/90 hover:bg-[#93000a] text-white flex items-center justify-center shadow-lg cursor-pointer border-none transition-transform hover:scale-110">
+              <span class="material-symbols-outlined text-[14px]">delete</span>
+            </button>
           </form>
         </div>
       </div>
-      <div class="book-card-info">
-        <h3 class="book-title" title="{{ book.title }}">{{ book.title }}</h3>
-        <p class="book-author"><i class="fa-solid fa-pen-nib"></i> {{ book.author or 'Unknown Author' }}</p>
-        
-        <div class="book-meta">
-          <span class="meta-tag">{{ book.category or 'General' }}</span>
-          {% if book.trade %}<span class="meta-tag trade">{{ book.trade }}</span>{% endif %}
-          {% if book.semester %}<span class="meta-tag sem">Sem {{ book.semester }}</span>{% endif %}
+      <!-- Info -->
+      <div class="p-4 flex flex-col flex-1 gap-2">
+        <h3 class="font-['Inter'] text-sm font-bold text-white line-clamp-2 leading-tight" title="{{ book.title }}">{{ book.title }}</h3>
+        <p class="font-['Inter'] text-xs text-[#8b94ac] flex items-center gap-1">
+          <span class="material-symbols-outlined text-[12px]">edit</span> {{ book.author or 'Unknown Author' }}
+        </p>
+        <div class="flex flex-wrap gap-1 mt-auto pt-1">
+          {% if book.category %}<span class="px-1.5 py-0.5 rounded bg-[#1f2937] text-[#dbe2f8] text-[9px] font-bold uppercase tracking-wider">{{ book.category }}</span>{% endif %}
+          {% if book.trade %}<span class="px-1.5 py-0.5 rounded bg-[#10b981]/10 text-[#10b981] text-[9px] font-bold uppercase tracking-wider">{{ book.trade }}</span>{% endif %}
+          {% if book.semester %}<span class="px-1.5 py-0.5 rounded bg-[#7c3aed]/10 text-[#d2bbff] text-[9px] font-bold uppercase tracking-wider">Sem {{ book.semester }}</span>{% endif %}
         </div>
-
-        <div class="book-footer">
-          <div class="book-loc">
-            <i class="fa-solid fa-location-dot"></i> 
+        <div class="flex items-center justify-between pt-2 border-t border-[#1f2937]/50 mt-1">
+          <span class="font-['Inter'] text-[10px] text-[#8b94ac] flex items-center gap-1">
+            <span class="material-symbols-outlined text-[12px]">location_on</span>
             {% if book.rack or book.shelf %}R{{ book.rack or '?' }}/S{{ book.shelf or '?' }}{% else %}No Loc{% endif %}
-          </div>
-          <div class="book-stock">
-            <span class="stock-pill {% if book.available_quantity == 0 %}red{% elif book.available_quantity <= 1 %}orange{% else %}green{% endif %}">
-              {{ book.available_quantity }}/{{ book.total_quantity }}
-            </span>
-          </div>
+          </span>
+          <span class="font-['Inter'] text-xs font-bold px-2 py-0.5 rounded-full
+            {% if book.get('available_quantity', 0) == 0 %}bg-[#93000a]/10 text-[#ffb4ab]
+            {% elif book.get('available_quantity', 0) <= 1 %}bg-[#f59e0b]/10 text-[#f59e0b]
+            {% else %}bg-[#10b981]/10 text-[#10b981]{% endif %}">
+            {{ book.get('available_quantity', 0) }}/{{ book.get('total_quantity', 0) }}
+          </span>
         </div>
       </div>
     </div>
     {% else %}
-    <div class="empty-state">
-      <div class="empty-icon"><i class="fa-solid fa-book-open"></i></div>
-      <h3>No Books Found</h3>
-      <p>There are no books matching your current search criteria.</p>
+    <div class="col-span-full py-16 flex flex-col items-center gap-4 border-2 border-dashed border-[#1f2937] rounded-2xl">
+      <span class="material-symbols-outlined text-[48px] text-[#1f2937]">library_books</span>
+      <h3 class="font-['Inter'] text-base font-bold text-white">No Books Found</h3>
+      <p class="font-['Inter'] text-sm text-[#8b94ac]">No books match your current search criteria.</p>
     </div>
     {% endfor %}
   </div>
 
-  <style>
-  /* Beautiful Book Grid CSS */
-  .book-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: 24px;
-    margin-bottom: 30px;
-  }
-  .book-card {
-    background: rgba(20, 30, 50, 0.4);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 16px;
-    overflow: hidden;
-    backdrop-filter: blur(12px);
-    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease, border-color 0.3s ease;
-    display: flex;
-    flex-direction: column;
-  }
-  .book-card:hover {
-    transform: translateY(-8px);
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(45, 212, 191, 0.3);
-    border-color: rgba(45, 212, 191, 0.4);
-  }
-  .book-card-cover {
-    height: 160px;
-    position: relative;
-    background: rgba(0, 0, 0, 0.3);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-  }
-  .book-card-cover img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 0.5s ease;
-  }
-  .book-card:hover .book-card-cover img {
-    transform: scale(1.08);
-  }
-  .book-card-ph {
-    font-size: 3rem;
-    color: rgba(255, 255, 255, 0.1);
-  }
-  .book-actions {
-    position: absolute;
-    top: 12px;
-    right: 12px;
-    display: flex;
-    gap: 8px;
-    opacity: 0;
-    transform: translateY(-10px);
-    transition: all 0.3s ease;
-  }
-  .book-card:hover .book-actions {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  .b-btn {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: none;
-    cursor: pointer;
-    font-size: 0.85rem;
-    backdrop-filter: blur(8px);
-    transition: all 0.2s ease;
-  }
-  .edit-btn { background: rgba(59, 130, 246, 0.8); color: #fff; }
-  .edit-btn:hover { background: rgba(59, 130, 246, 1); transform: scale(1.1); }
-  .del-btn { background: rgba(239, 68, 68, 0.8); color: #fff; }
-  .del-btn:hover { background: rgba(239, 68, 68, 1); transform: scale(1.1); }
-  
-  .book-card-info {
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-  }
-  .book-title {
-    font-size: 1.1rem;
-    font-weight: 700;
-    color: #fff;
-    margin: 0 0 6px 0;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    line-height: 1.3;
-  }
-  .book-author {
-    font-size: 0.85rem;
-    color: var(--text-muted);
-    margin: 0 0 12px 0;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .book-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 16px;
-    margin-top: auto;
-  }
-  .meta-tag {
-    background: rgba(255, 255, 255, 0.06);
-    color: rgba(255, 255, 255, 0.8);
-    padding: 4px 10px;
-    border-radius: 6px;
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.3px;
-    text-transform: uppercase;
-  }
-  .meta-tag.trade { background: rgba(45, 212, 191, 0.15); color: #2dd4bf; }
-  .meta-tag.sem { background: rgba(168, 85, 247, 0.15); color: #c084fc; }
-  
-  .book-footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding-top: 14px;
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
-  }
-  .book-loc {
-    font-size: 0.8rem;
-    color: rgba(255, 255, 255, 0.5);
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .stock-pill {
-    padding: 4px 10px;
-    border-radius: 99px;
-    font-size: 0.75rem;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-  }
-  .stock-pill.green { background: rgba(34, 197, 94, 0.15); color: #22c55e; }
-  .stock-pill.orange { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
-  .stock-pill.red { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
-
-  .empty-state {
-    grid-column: 1 / -1;
-    text-align: center;
-    padding: 60px 20px;
-    background: rgba(255, 255, 255, 0.02);
-    border-radius: 16px;
-    border: 1px dashed rgba(255, 255, 255, 0.1);
-  }
-  .empty-icon {
-    font-size: 3.5rem;
-    color: rgba(45, 212, 191, 0.4);
-    margin-bottom: 16px;
-  }
-  .empty-state h3 {
-    font-size: 1.2rem;
-    color: #fff;
-    margin-bottom: 8px;
-  }
-  .empty-state p {
-    color: var(--text-muted);
-  }
-  </style>
-
+  <!-- Pagination -->
   {% if total_pages > 1 %}
-  <div class="pagination">
-    {% if page > 1 %}<a href="{{ url_for('admin_books', page=page-1, q=search) }}" class="page-btn"><i class="fa-solid fa-chevron-left"></i></a>{% endif %}
+  <div class="flex justify-center gap-2 mt-2">
+    {% if page > 1 %}
+    <a href="{{ url_for('admin_books', page=page-1, q=search) }}" class="w-9 h-9 rounded-xl bg-[#101827] border border-[#1f2937] text-white hover:border-[#7c3aed]/50 flex items-center justify-center no-underline transition-colors">
+      <span class="material-symbols-outlined text-[18px]">chevron_left</span>
+    </a>
+    {% endif %}
     {% for p in range(1, total_pages+1) %}
-      {% if p == page %}<span class="page-btn active">{{ p }}</span>
+      {% if p == page %}
+        <span class="w-9 h-9 rounded-xl bg-[#7c3aed] text-white flex items-center justify-center font-['Inter'] text-sm font-bold">{{ p }}</span>
       {% elif p == 1 or p == total_pages or (p >= page-2 and p <= page+2) %}
-        <a href="{{ url_for('admin_books', page=p, q=search) }}" class="page-btn">{{ p }}</a>
+        <a href="{{ url_for('admin_books', page=p, q=search) }}" class="w-9 h-9 rounded-xl bg-[#101827] border border-[#1f2937] text-white hover:border-[#7c3aed]/50 flex items-center justify-center no-underline font-['Inter'] text-sm transition-colors">{{ p }}</a>
       {% endif %}
     {% endfor %}
-    {% if page < total_pages %}<a href="{{ url_for('admin_books', page=page+1, q=search) }}" class="page-btn"><i class="fa-solid fa-chevron-right"></i></a>{% endif %}
+    {% if page < total_pages %}
+    <a href="{{ url_for('admin_books', page=page+1, q=search) }}" class="w-9 h-9 rounded-xl bg-[#101827] border border-[#1f2937] text-white hover:border-[#7c3aed]/50 flex items-center justify-center no-underline transition-colors">
+      <span class="material-symbols-outlined text-[18px]">chevron_right</span>
+    </a>
+    {% endif %}
   </div>
   {% endif %}
 </div>

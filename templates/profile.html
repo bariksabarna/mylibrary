@@ -1,111 +1,140 @@
-<!--
-Copyright © Sabarna Barik
-Non-commercial educational use only. Credit required.
--->
 {% extends 'base.html' %}
-{% block title %}My Profile — MyLibrary{% endblock %}
-{% block content %}
-<div class="page-container">
-  <div class="page-header">
-    <h1><i class="fa-solid fa-user-pen"></i> My Profile</h1>
-    <p>Your digital library card and statistics</p>
-  </div>
+{% block title %}My Profile | MyLibrary{% endblock %}
 
-  <div style="display: grid; grid-template-columns: 300px 1fr; gap: 24px; align-items: start;">
-
-    <!-- Left: Stats -->
-    <div>
-      <!-- Stats Card -->
-      <div class="glass-card" style="padding: 20px;">
-        <h4 style="margin: 0 0 14px; font-size: 0.9rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px;">Library Stats</h4>
-        <div style="display: flex; flex-direction: column; gap: 12px;">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span style="color: var(--text-muted); font-size: 0.83rem;"><i class="fa-solid fa-book-open" style="color: var(--accent); margin-right: 6px;"></i> Currently Borrowed</span>
-            <strong style="color: var(--accent);">{{ borrow_count }}</strong>
-          </div>
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span style="color: var(--text-muted); font-size: 0.83rem;"><i class="fa-solid fa-history" style="color: #3b82f6; margin-right: 6px;"></i> Total Borrows</span>
-            <strong style="color: #3b82f6;">{{ total_borrows }}</strong>
-          </div>
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span style="color: var(--text-muted); font-size: 0.83rem;"><i class="fa-solid fa-coins" style="color: #f59e0b; margin-right: 6px;"></i> Fines Paid</span>
-            <strong style="color: #f59e0b;">₹{{ fines_paid }}</strong>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Right: Library Card -->
-    <div>
-      <div class="card-wrapper">
-        <!-- Front of card -->
-        <div class="lib-card glass-card" style="margin-top: 0;">
-          <div class="lib-card-header">
-            <div class="lib-card-logo"><i class="fa-solid fa-book-open"></i> MyLibrary</div>
-            <div class="lib-card-type">{{ 'STUDENT' if user.user_type == 'student' else 'TEACHER' }} CARD</div>
-          </div>
-          <div class="lib-card-body">
-            <div class="lib-card-photo">
-              {% if user.get('profile_image_url') %}
-                <img src="{{ user.profile_image_url }}" alt="Profile">
-              {% else %}
-                <div class="photo-placeholder"><i class="fa-solid fa-user"></i></div>
-              {% endif %}
-            </div>
-            <div class="lib-card-details">
-              <h2>{{ user.name|title }}</h2>
-              <p class="card-email">{{ user.email }}</p>
-              {% if user.reg_number %}<p><strong>Reg No:</strong> {{ user.reg_number }}</p>{% endif %}
-              {% if user.year %}<p><strong>Year:</strong> {{ user.year }}</p>{% endif %}
-              {% if user.trade %}<p><strong>Trade:</strong> {{ user.trade }}</p>{% endif %}
-              <div class="card-counts">
-                <div class="card-count-item">
-                  <span class="count-num">{{ borrows|length }}</span>
-                  <span class="count-label">Active Books</span>
-                </div>
-                <div class="card-count-item">
-                  <span class="count-num">{{ queues|length }}</span>
-                  <span class="count-label">In Queue</span>
-                </div>
-              </div>
-            </div>
-            <div class="lib-card-qr">
-              <img src="data:image/png;base64,{{ card_qr }}" alt="Card QR">
-              <p>Scan to verify</p>
-            </div>
-          </div>
-          <div class="lib-card-footer">
-            <p>This card is valid for the current academic year. Photo changes are managed by the librarian.</p>
-          </div>
-        </div>
-
-        <!-- Currently borrowed -->
-        {% if borrows %}
-        <div class="card-borrows glass-card">
-          <h3><i class="fa-solid fa-book-open-reader"></i> Currently Borrowed</h3>
-          {% for b in borrows %}
-          <div class="card-borrow-item">
-            <div>
-              <strong>{{ b.book.get('title','') }}</strong>
-              <p>{{ b.book.get('author','') }}</p>
-            </div>
-            <div class="right">
-              <span class="status-badge status-{{ b.status }}">{{ b.status.replace('_',' ').title() }}</span>
-            </div>
-          </div>
-          {% endfor %}
-        </div>
-        {% endif %}
-      </div>
-    </div>
-  </div>
-</div>
-
+{% block extra_head %}
 <style>
-@media (max-width: 768px) {
-  div[style*="grid-template-columns"] {
-    grid-template-columns: 1fr !important;
-  }
-}
+    .glass-card {
+        background: rgba(24, 32, 47, 0.6);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .glass-card:hover {
+        transform: translateY(-4px);
+        background: rgba(27, 35, 51, 0.8);
+        box-shadow: 0 0 30px rgba(124, 58, 237, 0.12);
+    }
+    .library-card-gradient {
+        background: linear-gradient(135deg, #7c3aed 0%, #3f008e 100%);
+        position: relative;
+        overflow: hidden;
+    }
+    .library-card-gradient::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        left: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+        transform: rotate(30deg);
+    }
 </style>
+{% endblock %}
+
+{% block content %}
+<header class="mb-10 mt-6">
+    <h1 class="font-headline-xl text-headline-xl text-on-surface mb-2">My Profile</h1>
+    <p class="font-body-lg text-body-lg text-on-surface-variant">Manage your library credentials and track your academic reading progress.</p>
+</header>
+
+<!-- Bento Grid Layout -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter mb-12">
+    <!-- Profile Section (Asymmetric Bento Style) -->
+    <section class="lg:col-span-8 space-y-gutter">
+        <div class="glass-card rounded-xl p-8 flex flex-col md:flex-row gap-8">
+            <div class="relative group shrink-0">
+                <div class="w-40 h-40 rounded-2xl overflow-hidden border-2 border-primary/20 bg-surface-container-highest">
+                    {% if user.get('profile_image_url') %}
+                        <img src="{{ user.profile_image_url }}" alt="Profile" class="w-full h-full object-cover">
+                    {% else %}
+                        <div class="w-full h-full flex items-center justify-center text-[#958da1]">
+                            <span class="material-symbols-outlined text-[64px]">person</span>
+                        </div>
+                    {% endif %}
+                </div>
+                <div class="absolute -bottom-2 -right-2 bg-primary-container text-on-primary-container px-3 py-1 rounded-lg font-label-muted text-label-muted shadow-lg">
+                    Active
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-y-6 gap-x-12 w-full">
+                <div class="space-y-1">
+                    <p class="font-label-muted text-label-muted uppercase tracking-wider text-on-surface-variant">Full Name</p>
+                    <p class="font-title-md text-title-md text-on-surface">{{ user.name|title }}</p>
+                </div>
+                <div class="space-y-1">
+                    <p class="font-label-muted text-label-muted uppercase tracking-wider text-on-surface-variant">Registration No.</p>
+                    <p class="font-title-md text-title-md text-on-surface">{{ user.reg_number or 'N/A' }}</p>
+                </div>
+                <div class="space-y-1">
+                    <p class="font-label-muted text-label-muted uppercase tracking-wider text-on-surface-variant">Email Address</p>
+                    <p class="font-title-md text-title-md text-on-surface">{{ user.email }}</p>
+                </div>
+                <div class="space-y-1">
+                    <p class="font-label-muted text-label-muted uppercase tracking-wider text-on-surface-variant">Academic Year</p>
+                    <p class="font-title-md text-title-md text-on-surface">{{ user.year or 'N/A' }}</p>
+                </div>
+                <div class="md:col-span-2 space-y-1">
+                    <p class="font-label-muted text-label-muted uppercase tracking-wider text-on-surface-variant">Department / Trade</p>
+                    <div class="flex items-center gap-2">
+                        <span class="material-symbols-outlined text-primary">architecture</span>
+                        <p class="font-title-md text-title-md text-on-surface">{{ user.trade or 'N/A' }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- QR Code Block -->
+        <div class="glass-card rounded-xl p-8">
+            <h3 class="font-title-md text-title-md mb-6 flex items-center gap-2">
+                <span class="material-symbols-outlined">qr_code_2</span>
+                Library Card QR
+            </h3>
+            <div class="flex justify-center items-center">
+                <div class="bg-white p-4 rounded-2xl inline-block shadow-[0_0_20px_rgba(124,58,237,0.3)]">
+                    <img src="data:image/png;base64,{{ card_qr }}" alt="QR Code" class="w-48 h-48 object-contain">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Side Section -->
+    <aside class="lg:col-span-4 space-y-gutter">
+        <div class="glass-card rounded-xl p-6 h-full border border-primary/5">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="font-title-md text-title-md">Statistics</h3>
+            </div>
+            <div class="space-y-4">
+                <div class="flex items-center justify-between p-5 bg-surface-container-low border border-outline-variant/30 rounded-xl">
+                    <div>
+                        <p class="font-label-muted text-label-muted text-on-surface-variant mb-1 uppercase tracking-wider">Total Borrows</p>
+                        <p class="font-headline-lg text-headline-lg text-[#3b82f6]">{{ total_borrows }}</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-full bg-[#3b82f6]/20 flex items-center justify-center">
+                        <span class="material-symbols-outlined text-[#3b82f6]">history</span>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between p-5 bg-surface-container-low border border-outline-variant/30 rounded-xl">
+                    <div>
+                        <p class="font-label-muted text-label-muted text-on-surface-variant mb-1 uppercase tracking-wider">Active Borrows</p>
+                        <p class="font-headline-lg text-headline-lg text-primary">{{ borrow_count }}</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-full bg-primary-container/20 flex items-center justify-center">
+                        <span class="material-symbols-outlined text-primary">book</span>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between p-5 bg-surface-container-low border border-outline-variant/30 rounded-xl">
+                    <div>
+                        <p class="font-label-muted text-label-muted text-on-surface-variant mb-1 uppercase tracking-wider">Fines Paid</p>
+                        <p class="font-headline-lg text-headline-lg text-[#f59e0b]">₹{{ fines_paid }}</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-full bg-[#f59e0b]/20 flex items-center justify-center">
+                        <span class="material-symbols-outlined text-[#f59e0b]">payments</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </aside>
+</div>
 {% endblock %}

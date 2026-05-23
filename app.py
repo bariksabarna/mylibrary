@@ -56,7 +56,38 @@ if not _secret:
 app.secret_key = _secret
 app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=365)
 app.config['SESSION_PERMANENT'] = True
+import re
+def prune_css_file():
+    try:
+        css_path = 'static/css/style.css'
+        if not os.path.exists(css_path):
+            return
+        with open(css_path, 'r') as f:
+            content = f.read()
+        
+        sections_to_remove = [
+            "Admin Stats",
+            "Quick Actions",
+            "Admin Counter Search",
+            "Promote",
+            "Analytics & Tables",
+            "Charts",
+            "Dashboard",
+            "Tables"
+        ]
+        
+        for section in sections_to_remove:
+            pattern = r"/\* ---------- " + re.escape(section) + r" ---------- \*/.*?((?=/\* ---------- )|\Z)"
+            content = re.sub(pattern, "", content, flags=re.DOTALL)
+            
+        with open(css_path, 'w') as f:
+            f.write(content)
+        print("[System] CSS Pruning complete.")
+    except Exception as e:
+        print(f"[System] CSS Pruning error: {e}")
 
+if not os.environ.get('WERKZEUG_RUN_MAIN'):
+    prune_css_file()
 SUPABASE_URL = os.getenv("SUPABASE_URL", "")
 SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 
@@ -293,7 +324,7 @@ def register():
         if password != confirm:                                     errors.append('Passwords do not match.')
         if user_type not in ['student', 'teacher']:                 errors.append('Select Student or Teacher.')
         if user_type == 'student' and not year:                     errors.append('Select your year.')
-        if user_type == 'teacher' and not trade:                    errors.append('Enter your trade/subject.')
+        if not trade:                                               errors.append('Select or enter your trade.')
         if user_type == 'student' and not reg_number:               errors.append('Registration number required.')
         if not profile_image_url:                                   errors.append('Profile photo is required. Please upload a photo.')
         elif not profile_image_url.startswith('https://res.cloudinary.com/'): errors.append('Invalid image source. Please upload via the provided interface.')
@@ -315,7 +346,7 @@ def register():
                 'password_hash': generate_password_hash(password),
                 'user_type': user_type,
                 'year': year if user_type == 'student' else None,
-                'trade': trade if user_type == 'teacher' else None,
+                'trade': trade,
                 'reg_number': reg_number if user_type == 'student' else None,
                 'profile_image_url': profile_image_url
             }
@@ -470,7 +501,7 @@ def index():
 
         for b in active:
             b['book'] = books_map.get(b['book_id'], {})
-        recent = supabase.table('books').select('*').order('created_at', desc=True).limit(8).execute().data or []
+        recent = supabase.table('books').select('*').order('created_at', desc=True).limit(3).execute().data or []
         return render_template('index.html', active_borrows=active, recent_books=recent, overdue_count=overdue_count, borrow_count=len(active))
     except Exception as e:
         flash(f'Error: {e}', 'danger')
@@ -572,7 +603,10 @@ def borrow_book(book_id):
             
         ur = supabase.table('users').select('name', 'email').eq('id', uid).execute().data[0]
         due = (utcnow() + timedelta(days=BORROW_DAYS)).strftime('%d %B %Y')
-        send_email(ur['email'], f'Borrow Approved: {book["title"]}', email_borrow_approved(ur['name'], book['title'], token, due))
+        try:
+            send_email(ur['email'], f'Borrow Approved: {book["title"]}', email_borrow_approved(ur['name'], book['title'], token, due))
+        except Exception as mail_err:
+            print(f"[WARN] Email send failed (borrow approved): {mail_err}")
         flash('Borrow approved! Show QR at the library counter.', 'success')
         return redirect(url_for('borrow_qr', borrow_id=borrow_id))
     except Exception as e:
@@ -589,8 +623,10 @@ def borrow_qr(borrow_id):
             return redirect(url_for('my_borrows'))
         b = r.data[0]
         bk = supabase.table('books').select('title', 'author', 'cover_url').eq('id', b['book_id']).execute()
+        u = supabase.table('users').select('*').eq('id', session['user_id']).execute()
+        user_data = u.data[0] if u.data else {}
         qr_url = request.host_url.rstrip('/') + url_for('admin_process_token', token=b['token'])
-        return render_template('borrow_qr.html', borrow=b, book=bk.data[0] if bk.data else {}, qr_data=generate_qr_base64(qr_url))
+        return render_template('borrow_qr.html', borrow=b, book=bk.data[0] if bk.data else {}, qr_data=generate_qr_base64(qr_url), user=user_data)
     except Exception as e:
         flash(f'Error: {e}', 'danger')
         return redirect(url_for('my_borrows'))
@@ -635,7 +671,7 @@ def return_request(borrow_id):
             flash('Cannot process return.', 'warning')
             return redirect(url_for('my_borrows'))
         rt = generate_token('RETURN')
-        supabase.table('borrows').update({'status': 'return_pending', 'return_token': rt}).eq('id', borrow_id).execute()
+        supabase.table('borrows').update({'status': 'return_pending', 'return_token': rt, 'collection_deadline': (utcnow() + timedelta(minutes=15)).isoformat() + 'Z'}).eq('id', borrow_id).execute()
         return redirect(url_for('return_qr', borrow_id=borrow_id))
     except Exception as e:
         flash(f'Error: {e}', 'danger')
@@ -664,8 +700,10 @@ def return_qr(borrow_id):
             return redirect(url_for('my_borrows'))
         b = r.data[0]
         bk = supabase.table('books').select('title', 'author', 'cover_url').eq('id', b['book_id']).execute()
+        u = supabase.table('users').select('*').eq('id', session['user_id']).execute()
+        user_data = u.data[0] if u.data else {}
         qr_url = request.host_url.rstrip('/') + url_for('admin_process_token', token=b.get('return_token', ''))
-        return render_template('return_qr.html', borrow=b, book=bk.data[0] if bk.data else {}, qr_data=generate_qr_base64(qr_url), current_fine=calculate_fine(b.get('due_date')))
+        return render_template('return_qr.html', borrow=b, book=bk.data[0] if bk.data else {}, qr_data=generate_qr_base64(qr_url), current_fine=calculate_fine(b.get('due_date')), user=user_data)
     except Exception as e:
         flash(f'Error: {e}', 'danger')
         return redirect(url_for('my_borrows'))
@@ -823,7 +861,7 @@ def admin_dashboard():
         pending_approvals = stats.get('pending_approvals', 0)
         pending_issues    = stats.get('pending_issues', 0)
         pending_returns   = stats.get('pending_returns', 0)
-        recent_br = supabase.table('borrows').select('*').order('created_at', desc=True).limit(6).execute().data or []
+        recent_br = supabase.table('borrows').select('*').order('created_at', desc=True).limit(3).execute().data or []
         overdue_r = supabase.table('borrows').select('*').eq('status', 'issued').execute().data or []
         
         # Filter overdue first
@@ -2063,9 +2101,24 @@ def expire_uncollected_borrows():
                     'Your book reservation expired',
                     email_reservation_expired(ur.data[0]['name'], bd['title'] if bk.data else 'your book')
                 )
-        print(f'[Scheduler] expire_uncollected_borrows: processed {len(rows)} pending borrows at {now}')
+        
+        # Expire pending returns (revert to issued)
+        rows_return = supabase.table('borrows').select('*').eq('status', 'return_pending').lt('collection_deadline', now.isoformat() + 'Z').execute().data or []
+        for b in rows_return:
+            supabase.table('borrows').update({'status': 'issued', 'return_token': None, 'collection_deadline': None}).eq('id', b['id']).execute()
+            
+        print(f'[Scheduler] expire_uncollected_borrows: processed {len(rows)} pending issues and {len(rows_return)} pending returns at {now}')
     except Exception as e:
         print(f'[Scheduler] Error in expire_uncollected_borrows: {e}')
+
+def cleanup_old_history():
+    try:
+        two_months_ago = (utcnow() - timedelta(days=60)).isoformat() + 'Z'
+        res = supabase.table('borrows').delete().eq('status', 'returned').lt('return_date', two_months_ago).execute()
+        if res.data:
+            print(f'[Scheduler] cleanup_old_history: deleted {len(res.data)} old records')
+    except Exception as e:
+        print(f'[Scheduler] Error in cleanup_old_history: {e}')
 
 
 # Start scheduler when app starts (not in debug reload child process)
@@ -2074,6 +2127,7 @@ if _SCHEDULER_AVAILABLE:
     if not _os.environ.get('WERKZEUG_RUN_MAIN'):   # avoids double-start in dev
         _scheduler = BackgroundScheduler(daemon=True)  # type: ignore
         _scheduler.add_job(expire_uncollected_borrows, 'interval', minutes=15, id='expire_borrows')  # type: ignore
+        _scheduler.add_job(cleanup_old_history, 'interval', days=1, id='cleanup_history')  # type: ignore
         _scheduler.start()  # type: ignore
         print('[Scheduler] Auto-expiry scheduler started (every 15 minutes)')
 else:

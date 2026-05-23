@@ -1,164 +1,413 @@
-<!--
-Copyright © Sabarna Barik 
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <title>Register - MyLibrary</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface": "#050816",
+                        "secondary": "#adc6ff",
+                        "primary": "#d2bbff",
+                        "primary-container": "#7c3aed",
+                        "surface-tint": "#d2bbff",
+                        "tertiary-fixed": "#e9ddff",
+                        "surface-container-highest": "#2d3545",
+                        "surface-container": "#18202f",
+                        "surface-variant": "#101827",
+                        "outline": "#958da1",
+                        "surface-dim": "#050816",
+                        "secondary-fixed-dim": "#adc6ff",
+                        "tertiary": "#d0bcff",
+                        "surface-container-low": "#141c2b",
+                        "on-surface": "#ffffff",
+                        "on-tertiary-container": "#ece1ff",
+                        "on-primary-container": "#ede0ff",
+                        "secondary-container": "#0566d9",
+                        "tertiary-container": "#7645e0",
+                        "inverse-primary": "#732ee4",
+                        "surface-container-lowest": "#060e1d",
+                        "on-secondary": "#002e6a",
+                        "on-tertiary-fixed": "#23005c",
+                        "outline-variant": "#4a4455",
+                        "inverse-surface": "#ffffff",
+                        "on-error": "#690005",
+                        "secondary-fixed": "#d8e2ff",
+                        "on-background": "#ffffff",
+                        "background": "#050816",
+                        "on-error-container": "#ffdad6",
+                        "on-secondary-container": "#e6ecff",
+                        "on-primary": "#3f008e",
+                        "tertiary-fixed-dim": "#d0bcff",
+                        "primary-fixed-dim": "#d2bbff",
+                        "error": "#ffb4ab",
+                        "inverse-on-surface": "#293041",
+                        "surface-bright": "#31394a",
+                        "primary-fixed": "#eaddff",
+                        "on-tertiary-fixed-variant": "#5516be",
+                        "on-secondary-fixed": "#001a42",
+                        "on-primary-fixed": "#25005a",
+                        "on-primary-fixed-variant": "#5a00c6",
+                        "on-secondary-fixed-variant": "#004395",
+                        "error-container": "#93000a",
+                        "surface-container-high": "#222a3a",
+                        "on-surface-variant": "#a7a0b3",
+                        "on-tertiary": "#3c0091"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px",
+                        "2xl": "1rem"
+                    },
+                    "spacing": {
+                        "container-padding": "32px",
+                        "stack-sm": "8px",
+                        "section-gap": "24px",
+                        "stack-md": "16px",
+                        "gutter": "20px"
+                    },
+                    "fontFamily": {
+                        "title-md": ["Inter", "sans-serif"],
+                        "body-sm": ["Inter", "sans-serif"],
+                        "headline-lg-mobile": ["Inter", "sans-serif"],
+                        "headline-xl": ["Inter", "sans-serif"],
+                        "headline-lg": ["Inter", "sans-serif"],
+                        "label-muted": ["Inter", "sans-serif"],
+                        "body-lg": ["Inter", "sans-serif"]
+                    },
+                    "fontSize": {
+                        "title-md": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+                        "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "headline-lg-mobile": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+                        "headline-xl": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+                        "label-muted": ["12px", { "lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "500" }],
+                        "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }]
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #050816;
+            background-image: radial-gradient(circle at top right, rgba(5, 102, 217, 0.1), transparent 40%), radial-gradient(circle at bottom left, rgba(124, 58, 237, 0.1), transparent 40%);
+            color: #ffffff;
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .glass-card {
+            background: #101827;
+            border: 1px solid rgba(45, 53, 69, 0.3);
+            border-radius: 16px;
+        }
+        .form-input {
+            background-color: #060e1d !important;
+            border: 1px solid #2d3545 !important;
+            border-radius: 12px !important;
+            color: #dbe2f8 !important;
+            transition: all 0.2s ease-in-out !important;
+        }
+        .form-input:focus {
+            border-color: #7c3aed !important;
+            box-shadow: 0 0 10px rgba(124, 58, 237, 0.2) !important;
+            outline: none !important;
+        }
+        .btn-primary {
+            background-color: #7c3aed;
+            color: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 0 15px rgba(124, 58, 237, 0.4);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-primary:hover {
+            transform: scale(1.02);
+            box-shadow: 0 0 25px rgba(124, 58, 237, 0.6);
+        }
+        .btn-tab {
+            background-color: #050816;
+            color: #a7a0b3;
+            border-radius: 8px;
+            border: 1px solid rgba(45, 53, 69, 0.5);
+            transition: all 0.2s ease;
+        }
+        .btn-tab.active {
+            background-color: rgba(124, 58, 237, 0.2);
+            color: #ffffff;
+            border: 1px solid rgba(124, 58, 237, 0.5);
+            box-shadow: 0 0 10px rgba(124, 58, 237, 0.2);
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8 relative">
 
-This code is open-source for **educational and non-commercial purposes only**.
-
-You may:
-- Read, study, and learn from this code.
-- Modify or experiment with it for personal learning.
-
-You may NOT:
-- Claim this code as your own.
-- Use this code in commercial projects or for profit without written permission.
-- Distribute this code as your own work.
-
-If you use or adapt this code, you **must give credit** to the original author: Sabarna Barik
-For commercial use or special permissions, contact: sabarnabarik@gmail.com
-
-# Copyright © 2026 Sabarna Barik
-# Non-commercial use only. Credit required if used.
-
-License:
-This project is open-source for learning only.
-Commercial use is prohibited.
-Credit is required if you use any part of this code.
--->
-
-{% extends 'base_auth.html' %}
-{% block title %}Register - MyLibrary{% endblock %}
-{% block content %}
-<div class="auth-card auth-card-wide">
-  <div class="auth-card-header">
-    <h2>Create Account</h2>
-    <p>Join the My Library System</p>
+  <!-- Flash Messages -->
+  <div class="absolute top-4 right-4 z-[999] flex flex-col gap-2 w-full max-w-sm">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <div class="px-4 py-3 rounded-xl flex items-center justify-between gap-3 shadow-lg 
+        {% if category == 'success' %}bg-emerald-500/10 border border-emerald-500/20 text-emerald-400
+        {% elif category == 'danger' %}bg-[#93000a]/20 border border-[#93000a]/30 text-[#ffb4ab]
+        {% elif category == 'warning' %}bg-yellow-500/10 border border-yellow-500/20 text-yellow-400
+        {% else %}bg-[#101827] border border-[#1f2937] text-white{% endif %}">
+      <span class="text-sm font-medium">{{ message }}</span>
+      <button onclick="this.parentElement.remove()"
+        class="text-current opacity-70 hover:opacity-100 transition-opacity">
+        <span class="material-symbols-outlined text-sm">close</span>
+      </button>
+    </div>
+    {% endfor %}
+    {% endwith %}
   </div>
-  <form method="POST" action="{{ url_for('register') }}" enctype="multipart/form-data" class="auth-form">
-    <!-- User Type -->
-    <div class="form-group">
-      <label><i class="fa-solid fa-user-tag"></i> I am a</label>
-      <div class="radio-group">
-        <label class="radio-card {% if form_data.get('user_type') == 'student' %}selected{% endif %}">
-          <input type="radio" name="user_type" value="student" onchange="toggleUserType()" {% if
-            form_data.get('user_type','student')=='student' %}checked{% endif %}>
-          <i class="fa-solid fa-graduation-cap"></i> Student
-        </label>
-        <label class="radio-card {% if form_data.get('user_type') == 'teacher' %}selected{% endif %}">
-          <input type="radio" name="user_type" value="teacher" onchange="toggleUserType()" {% if
-            form_data.get('user_type')=='teacher' %}checked{% endif %}>
-          <i class="fa-solid fa-chalkboard-user"></i> Teacher
-        </label>
-      </div>
+
+  <form method="POST" action="{{ url_for('register') }}" enctype="multipart/form-data" class="glass-card w-full max-w-[800px] p-6 sm:p-10 shadow-2xl flex flex-col gap-6">
+    <!-- Header -->
+    <div class="flex flex-col gap-2">
+      <h1 class="font-headline-lg text-headline-lg text-on-surface">Create your account</h1>
+      <p class="font-body-sm text-body-sm text-on-surface-variant">Join MyLibrary and explore endless knowledge.</p>
     </div>
 
-    <div class="form-row">
-      <div class="form-group">
-        <label><i class="fa-solid fa-user"></i> Full Name</label>
-        <input type="text" name="name" placeholder="Your full name" value="{{ form_data.get('name','') }}" required>
-      </div>
-      <div class="form-group">
-        <label><i class="fa-solid fa-envelope"></i> Email</label>
-        <input type="email" name="email" placeholder="your@email.com" value="{{ form_data.get('email','') }}" required>
-      </div>
+    <!-- Role Tabs -->
+    <input type="hidden" name="user_type" id="userTypeInput" value="{{ form_data.get('user_type', 'student') }}">
+    <div class="grid grid-cols-2 gap-4 w-full max-w-[400px]">
+      <button type="button" onclick="setUserType('student')" id="btnStudent" class="btn-tab {% if form_data.get('user_type', 'student') == 'student' %}active{% endif %} py-2.5 px-4 flex items-center justify-center gap-2 font-label-muted text-label-muted">
+        <span class="material-symbols-outlined text-[18px]">school</span> Student
+      </button>
+      <button type="button" onclick="setUserType('teacher')" id="btnTeacher" class="btn-tab {% if form_data.get('user_type') == 'teacher' %}active{% endif %} py-2.5 px-4 flex items-center justify-center gap-2 font-label-muted text-label-muted">
+        <span class="material-symbols-outlined text-[18px]">person</span> Teacher
+      </button>
     </div>
 
-    <!-- Student Fields -->
-    <div id="studentFields" class="conditional-fields">
-      <div class="form-row">
-        <div class="form-group">
-          <label><i class="fa-solid fa-id-badge"></i> Registration Number</label>
-          <input type="text" name="reg_number" placeholder="e.g. D2242533465"
-            value="{{ form_data.get('reg_number','') }}">
+    <!-- Form Area -->
+    <div class="grid grid-cols-1 md:grid-cols-[1fr_240px] gap-8">
+      <!-- Left Column: Inputs -->
+      <div class="flex flex-col gap-5">
+        <!-- Full Name -->
+        <div class="flex flex-col gap-1.5">
+          <label class="font-label-muted text-label-muted text-on-surface-variant">Full Name</label>
+          <input name="name" class="form-input w-full px-4 py-2.5 font-body-sm text-body-sm placeholder:text-outline-variant" placeholder="Enter full name" type="text" value="{{ form_data.get('name','') }}" required>
         </div>
-        <div class="form-group">
-          <label><i class="fa-solid fa-calendar"></i> Year</label>
-          <select name="year">
-            <option value="">Select Year</option>
-            <option value="1st" {% if form_data.get('year')=='1st' %}selected{% endif %}>1st Year</option>
-            <option value="2nd" {% if form_data.get('year')=='2nd' %}selected{% endif %}>2nd Year</option>
-            <option value="3rd" {% if form_data.get('year')=='3rd' %}selected{% endif %}>3rd Year</option>
-          </select>
+        
+        <!-- Email -->
+        <div class="flex flex-col gap-1.5">
+          <label class="font-label-muted text-label-muted text-on-surface-variant">Email</label>
+          <input name="email" class="form-input w-full px-4 py-2.5 font-body-sm text-body-sm placeholder:text-outline-variant" placeholder="Enter email address" type="email" value="{{ form_data.get('email','') }}" required>
+        </div>
+
+        <!-- Password Row -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="flex flex-col gap-1.5">
+            <label class="font-label-muted text-label-muted text-on-surface-variant">Password</label>
+            <div class="relative">
+              <input name="password" id="regPass" class="form-input w-full px-4 py-2.5 font-body-sm text-body-sm placeholder:text-outline-variant pr-10" placeholder="Create password" type="password" required>
+              <span onclick="togglePass('regPass', this)" class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-outline-variant cursor-pointer text-[18px]">visibility_off</span>
+            </div>
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label class="font-label-muted text-label-muted text-on-surface-variant">Confirm Password</label>
+            <div class="relative">
+              <input name="confirm_password" id="regPass2" class="form-input w-full px-4 py-2.5 font-body-sm text-body-sm placeholder:text-outline-variant pr-10" placeholder="Confirm password" type="password" required>
+              <span onclick="togglePass('regPass2', this)" class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-outline-variant cursor-pointer text-[18px]">visibility_off</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Student Specific Details Row -->
+        <div id="studentFields" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="flex flex-col gap-1.5">
+            <label class="font-label-muted text-label-muted text-on-surface-variant">Registration Number</label>
+            <input name="reg_number" class="form-input w-full px-4 py-2.5 font-body-sm text-body-sm placeholder:text-outline-variant" placeholder="Enter registration number" type="text" value="{{ form_data.get('reg_number','') }}">
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label class="font-label-muted text-label-muted text-on-surface-variant">Year</label>
+            <div class="relative">
+              <select name="year" class="form-input w-full px-4 py-2.5 font-body-sm text-body-sm text-on-surface appearance-none bg-transparent">
+                <option class="bg-[#0B1220]" disabled {% if not form_data.get('year') %}selected{% endif %} value="">Select year</option>
+                <option class="bg-[#0B1220]" value="1st" {% if form_data.get('year')=='1st' %}selected{% endif %}>1st Year</option>
+                <option class="bg-[#0B1220]" value="2nd" {% if form_data.get('year')=='2nd' %}selected{% endif %}>2nd Year</option>
+                <option class="bg-[#0B1220]" value="3rd" {% if form_data.get('year')=='3rd' %}selected{% endif %}>3rd Year</option>
+              </select>
+              <span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-outline-variant pointer-events-none">expand_more</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Trade & Semester Row (Will just be Trade/Subject for Teacher mapping) -->
+        <div id="tradeFields" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="flex flex-col gap-1.5">
+            <label class="font-label-muted text-label-muted text-on-surface-variant">Trade</label>
+            <div class="relative">
+              <select name="trade" class="form-input w-full px-4 py-2.5 font-body-sm text-body-sm text-on-surface appearance-none bg-transparent">
+                <option class="bg-[#0B1220]" disabled selected value="">Select trade</option>
+                <option class="bg-[#0B1220]" value="DCST">DCST</option>
+                <option class="bg-[#0B1220]" value="DME">DME</option>
+                <option class="bg-[#0B1220]" value="DCE">DCE</option>
+                <option class="bg-[#0B1220]" value="DE">DE</option>
+                <option class="bg-[#0B1220]" value="DEE">DEE</option>
+                <option class="bg-[#0B1220]" value="DCHEM">DCHEM</option>
+              </select>
+              <span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-outline-variant pointer-events-none">expand_more</span>
+            </div>
+          </div>
+          <div class="flex flex-col gap-1.5" id="semesterField">
+            <label class="font-label-muted text-label-muted text-on-surface-variant">Semester</label>
+            <div class="relative">
+              <select class="form-input w-full px-4 py-2.5 font-body-sm text-body-sm text-on-surface appearance-none bg-transparent">
+                <option class="bg-[#0B1220]" disabled selected value="">Select semester</option>
+                <option class="bg-[#0B1220]" value="1">Semester 1</option>
+                <option class="bg-[#0B1220]" value="2">Semester 2</option>
+                <option class="bg-[#0B1220]" value="3">Semester 3</option>
+                <option class="bg-[#0B1220]" value="4">Semester 4</option>
+                <option class="bg-[#0B1220]" value="5">Semester 5</option>
+                <option class="bg-[#0B1220]" value="6">Semester 6</option>
+              </select>
+              <span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-outline-variant pointer-events-none">expand_more</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Profile Photo & Password Strength -->
+      <div class="flex flex-col gap-6">
+        <!-- Profile Photo Upload -->
+        <div class="flex flex-col gap-2 h-full min-h-[200px]">
+          <label class="font-label-muted text-label-muted text-on-surface-variant flex items-center justify-between">
+            Profile Photo 
+          </label>
+          <div id="profilePreview" onclick="document.getElementById('profileFileInput').click()" class="flex-1 border-2 border-dashed border-outline-variant rounded-xl flex flex-col items-center justify-center p-6 text-center hover:bg-surface-container-high transition-colors cursor-pointer bg-[#050816]">
+            <span class="material-symbols-outlined text-[32px] text-outline mb-3">cloud_upload</span>
+            <p class="font-body-sm text-body-sm text-on-surface mb-1">Click to upload</p>
+            <p class="font-label-muted text-[10px] text-outline-variant mt-2">JPG, PNG up to 2MB</p>
+          </div>
+          <input type="file" id="profileFileInput" accept="image/*" style="display:none;" onchange="uploadProfilePhoto(this)">
+          <input type="hidden" name="profile_image_url" id="profileImageUrl" value="{{ form_data.get('profile_image_url','') }}">
+          <p id="uploadStatus" class="font-label-muted text-[10px] text-outline-variant mt-1 hidden"></p>
+        </div>
+
+        <!-- Password Strength -->
+        <div class="flex flex-col gap-2 mt-auto">
+          <div class="flex justify-between items-center">
+            <label class="font-label-muted text-[10px] text-on-surface-variant uppercase tracking-wider">Password Strength</label>
+          </div>
+          <div class="flex gap-1 h-1.5 w-full">
+            <div id="p-bar-1" class="h-full flex-1 bg-surface-container-highest rounded-l-full"></div>
+            <div id="p-bar-2" class="h-full flex-1 bg-surface-container-highest"></div>
+            <div id="p-bar-3" class="h-full flex-1 bg-surface-container-highest"></div>
+            <div id="p-bar-4" class="h-full flex-1 bg-surface-container-highest rounded-r-full"></div>
+          </div>
+          <div class="flex justify-between items-center mt-1">
+            <span id="p-text-weak" class="font-label-muted text-[10px] text-outline-variant">Weak</span>
+            <span id="p-text-strong" class="font-label-muted text-[10px] text-outline-variant line-through">Strong</span>
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- Teacher Fields -->
-    <div id="teacherFields" class="conditional-fields" style="display:none;">
-      <div class="form-group">
-        <label><i class="fa-solid fa-book"></i> Trade / Subject</label>
-        <input type="text" name="trade" placeholder="e.g. Computer Science, Electronics"
-          value="{{ form_data.get('trade','') }}">
-      </div>
+    <!-- Footer Actions -->
+    <div class="flex flex-col gap-4 mt-4 w-full">
+      <button type="submit" class="btn-primary w-full py-3.5 font-title-md text-body-lg text-center">Register</button>
+      <p class="text-center font-body-sm text-body-sm text-on-surface-variant">
+        Already registered? <a class="text-primary hover:text-primary-fixed transition-colors hover:underline" href="{{ url_for('login') }}">Sign in</a>
+      </p>
     </div>
-
-    <div class="form-group">
-      <label><i class="fa-solid fa-camera"></i> Profile Photo <span class="required-badge" style="background:rgba(239,68,68,0.1);color:#ef4444;font-size:10px;padding:2px 6px;border-radius:4px;margin-left:5px;text-transform:uppercase;font-weight:bold;letter-spacing:0.5px;">Required</span></label>
-      <div class="upload-area-sm" id="profileUploadArea" onclick="document.getElementById('profileFileInput').click()">
-        <div id="profilePreview" class="upload-preview-sm-empty text-center">
-          <i class="fa-solid fa-user-circle"></i>
-          <span>Click to upload photo</span>
-        </div>
-      </div>
-      <input type="file" id="profileFileInput" accept="image/*" style="display:none;" onchange="uploadProfilePhoto(this)">
-      <input type="hidden" name="profile_image_url" id="profileImageUrl" value="{{ form_data.get('profile_image_url','') }}">
-      <small class="text-muted" style="display:block;margin-top:5px;" id="uploadStatus"><i class="fa-brands fa-cloudflare" style="color:#f59e0b;"></i> Auto-converted to AVIF &amp; uploaded to Cloudinary</small>
-    </div>
-
-    <div class="form-row">
-      <div class="form-group">
-        <label><i class="fa-solid fa-lock"></i> Password</label>
-        <div class="input-icon-r">
-          <input type="password" name="password" id="regPass" placeholder="Min 8 chars, A-Z, 0-9, !@#" required>
-          <button type="button" class="eye-btn" onclick="togglePass('regPass',this)"><i
-              class="fa-solid fa-eye"></i></button>
-        </div>
-      </div>
-      <div class="form-group">
-        <label><i class="fa-solid fa-lock-open"></i> Confirm Password</label>
-        <div class="input-icon-r">
-          <input type="password" name="confirm_password" id="regPass2" placeholder="Repeat password" required>
-          <button type="button" class="eye-btn" onclick="togglePass('regPass2',this)"><i
-              class="fa-solid fa-eye"></i></button>
-        </div>
-      </div>
-    </div>
-
-    <div class="password-strength" id="passStrength">
-      <div class="strength-bar"><span id="strengthBar"></span></div>
-      <div class="strength-rules" id="strengthRules">
-        <span id="r1"><i class="fa-solid fa-circle-xmark"></i> 8+ characters</span>
-        <span id="r2"><i class="fa-solid fa-circle-xmark"></i> Uppercase</span>
-        <span id="r3"><i class="fa-solid fa-circle-xmark"></i> Lowercase</span>
-        <span id="r4"><i class="fa-solid fa-circle-xmark"></i> Number</span>
-        <span id="r5"><i class="fa-solid fa-circle-xmark"></i> Special (!@#)</span>
-      </div>
-    </div>
-
-    <button type="submit" class="btn-auth"><i class="fa-solid fa-paper-plane"></i> Send OTP & Register</button>
   </form>
-  <div class="auth-footer">
-    <p>Already registered? <a href="{{ url_for('login') }}">Sign in</a></p>
-  </div>
-</div>
 
 <script>
-  function uploadProfilePhoto(input) {
-    if (!input.files || !input.files[0]) return;
+function setUserType(type) {
+    document.getElementById('userTypeInput').value = type;
+    document.getElementById('btnStudent').classList.remove('active');
+    document.getElementById('btnTeacher').classList.remove('active');
     
+    if(type === 'student') {
+        document.getElementById('btnStudent').classList.add('active');
+        document.getElementById('studentFields').style.display = 'grid';
+        document.getElementById('semesterField').style.display = 'flex';
+    } else {
+        document.getElementById('btnTeacher').classList.add('active');
+        document.getElementById('studentFields').style.display = 'none';
+        document.getElementById('semesterField').style.display = 'none';
+    }
+}
+// Init
+setUserType(document.getElementById('userTypeInput').value || 'student');
+
+function togglePass(inputId, btn) {
+    const el = document.getElementById(inputId);
+    if (el.type === 'password') {
+        el.type = 'text';
+        btn.textContent = 'visibility';
+    } else {
+        el.type = 'password';
+        btn.textContent = 'visibility_off';
+    }
+}
+
+document.getElementById('regPass').addEventListener('input', function () {
+    const v = this.value;
+    const checks = [v.length >= 8, /[A-Z]/.test(v), /[a-z]/.test(v), /\d/.test(v), /[!@#$%^&*(),.?":{}|<>_\-]/.test(v)];
+    const score = checks.filter(Boolean).length;
+    const bars = ['p-bar-1', 'p-bar-2', 'p-bar-3', 'p-bar-4'];
+    
+    bars.forEach(id => {
+        const el = document.getElementById(id);
+        el.style.backgroundColor = '#2d3545'; // surface-container-highest
+    });
+
+    let color = score < 3 ? '#ffb4ab' : score < 5 ? '#eab308' : '#10b981'; // error, yellow, emerald
+    let segments = score === 0 ? 0 : score === 1 ? 1 : score === 2 ? 1 : score === 3 ? 2 : score === 4 ? 3 : 4;
+    
+    for(let i=0; i<segments; i++) {
+        document.getElementById(bars[i]).style.backgroundColor = color;
+    }
+
+    const tWeak = document.getElementById('p-text-weak');
+    const tStrong = document.getElementById('p-text-strong');
+    
+    if(score < 3 && score > 0) {
+        tWeak.style.color = '#ffb4ab';
+        tWeak.style.textDecoration = 'none';
+    } else {
+        tWeak.style.color = '#958da1'; // outline
+        tWeak.style.textDecoration = score >= 3 ? 'line-through' : 'none';
+    }
+    
+    if(score === 5) {
+        tStrong.style.color = '#10b981';
+        tStrong.style.textDecoration = 'none';
+    } else {
+        tStrong.style.color = '#958da1';
+        tStrong.style.textDecoration = 'line-through';
+    }
+});
+
+function uploadProfilePhoto(input) {
+    if (!input.files || !input.files[0]) return;
     const file = input.files[0];
     const preview = document.getElementById('profilePreview');
     const status = document.getElementById('uploadStatus');
     const urlInput = document.getElementById('profileImageUrl');
     
-    // Show local preview immediately
     const reader = new FileReader();
     reader.onload = e => {
-      preview.innerHTML = `<img src="${e.target.result}" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid var(--accent); opacity: 0.5;">`;
+      preview.innerHTML = `<img src="${e.target.result}" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid #7c3aed; opacity: 0.5;">`;
     };
     reader.readAsDataURL(file);
     
-    // Preparation for upload
-    status.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Uploading to Cloudinary...`;
-    status.style.color = "var(--accent)";
+    status.style.display = 'flex';
+    status.innerHTML = `<span class="material-symbols-outlined text-[12px] animate-spin">sync</span> Uploading...`;
+    status.style.color = '#d2bbff'; // primary
     
     const formData = new FormData();
     formData.append('file', file);
@@ -173,49 +422,18 @@ Credit is required if you use any part of this code.
       if (data.url) {
         urlInput.value = data.url;
         preview.querySelector('img').style.opacity = "1";
-        status.innerHTML = `<i class="fa-solid fa-circle-check" style="color:#00d4aa"></i> Photo uploaded successfully!`;
-        status.style.color = "#00d4aa";
+        status.innerHTML = `<span class="material-symbols-outlined text-[12px]">check_circle</span> Photo uploaded successfully!`;
+        status.style.color = '#10b981';
       } else {
         throw new Error(data.error || 'Upload failed');
       }
     })
     .catch(err => {
       console.error(err);
-      status.innerHTML = `<i class="fa-solid fa-circle-xmark" style="color:#ef4444"></i> Upload failed. Try again.`;
-      status.style.color = "#ef4444";
+      status.innerHTML = `<span class="material-symbols-outlined text-[12px]">cancel</span> Upload failed. Try again.`;
+      status.style.color = '#ffb4ab';
     });
-  }
-
-  function previewProfile(input) {
-    // This function is now deprecated in favor of uploadProfilePhoto
-    const area = document.getElementById('profilePreview');
-    if (input.files && input.files[0]) {
-      const reader = new FileReader();
-      reader.onload = e => {
-        area.innerHTML = `<img src="${e.target.result}" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);">`;
-      };
-      reader.readAsDataURL(input.files[0]);
-    }
-  }
-  function toggleUserType() {
-    const t = document.querySelector('input[name="user_type"]:checked')?.value;
-    document.getElementById('studentFields').style.display = t === 'student' ? 'block' : 'none';
-    document.getElementById('teacherFields').style.display = t === 'teacher' ? 'block' : 'none';
-    document.querySelectorAll('.radio-card').forEach(c => c.classList.remove('selected'));
-    document.querySelector(`input[value="${t}"]`)?.closest('.radio-card')?.classList.add('selected');
-  }
-  document.getElementById('regPass').addEventListener('input', function () {
-    const v = this.value;
-    const checks = [v.length >= 8, /[A-Z]/.test(v), /[a-z]/.test(v), /\d/.test(v), /[!@#$%^&*(),.?":{}|<>_\-]/.test(v)];
-    ['r1', 'r2', 'r3', 'r4', 'r5'].forEach((id, i) => {
-      const el = document.getElementById(id);
-      el.innerHTML = `<i class="fa-solid ${checks[i] ? 'fa-circle-check" style="color:#00d4aa' : 'fa-circle-xmark" style="color:#ef4444'}"></i> ` + el.textContent.trim();
-    });
-    const score = checks.filter(Boolean).length;
-    const bar = document.getElementById('strengthBar');
-    bar.style.width = (score * 20) + '%';
-    bar.style.background = score < 2 ? '#ef4444' : score < 4 ? '#f59e0b' : '#00d4aa';
-  });
-  toggleUserType();
+}
 </script>
-{% endblock %}
+</body>
+</html>

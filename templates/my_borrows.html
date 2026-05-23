@@ -1,287 +1,233 @@
-<!--
-Copyright © Sabarna Barik
-Non-commercial educational use only. Credit required.
--->
 {% extends 'base.html' %}
-{% block title %}My Borrows — MyLibrary{% endblock %}
-{% block content %}
-<div class="page-container">
-  <div class="page-header">
-    <h1><i class="fa-solid fa-bookmark"></i> My Borrows</h1>
-  </div>
+{% block title %}My Borrows | MyLibrary{% endblock %}
 
-  <!-- Queue Items -->
-  {% if queue_items %}
-  <section class="section">
-    <h2 class="section-title"><i class="fa-solid fa-list-ol"></i> Queue / Reservations</h2>
-    <div class="table-wrap glass-card">
-      <table class="lib-table">
-        <thead><tr><th>Book</th><th>Position</th><th>Status</th><th>Date</th><th>Action</th></tr></thead>
-        <tbody>
-        {% for q in queue_items %}
-        <tr>
-          <td>
-            <div class="table-book-info">
-              <strong>{{ q.book.get('title','') }}</strong>
-              <small>{{ q.book.get('author','') }}</small>
-            </div>
-          </td>
-          <td><span class="position-badge">#{{ q.position }}</span></td>
-          <td>
-            {% if q.status == 'notified' %}
-              <span class="status-badge status-approved_pending_issue"><i class="fa-solid fa-bell"></i> Available</span>
-            {% else %}
-              <span class="status-badge status-waiting"><i class="fa-solid fa-clock"></i> Waiting</span>
-            {% endif %}
-          </td>
-          <td>{{ fmt_date(q.created_at) }}</td>
-          <td>
-            <form method="POST" action="{{ url_for('cancel_reservation', reservation_id=q.id) }}" style="display: inline;" onsubmit="return confirm('Are you sure you want to cancel this reservation?');">
-              <button type="submit" class="btn-danger btn-sm"><i class="fa-solid fa-xmark"></i> Cancel</button>
-            </form>
-          </td>
-        </tr>
-        {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  </section>
-  {% endif %}
-
-  <!-- Borrow History -->
-  <section class="section">
-    <h2 class="section-title"><i class="fa-solid fa-clock-rotate-left"></i> Borrow History</h2>
-    {% if borrows %}
-    <div class="table-wrap glass-card">
-      <table class="lib-table">
-        <thead>
-          <tr>
-            <th>Book</th>
-            <th>Status</th>
-            <th>Token</th>
-            <th>Borrow Date</th>
-            <th>Due Date</th>
-            <th>Fine</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody>
-        {% for b in borrows %}
-        <tr id="borrow-row-{{ b.id }}">
-          <td>
-            <div class="table-book-info">
-              {% if b.book.get('cover_url') %}
-                <img src="{{ b.book.cover_url }}" alt="" class="table-cover" loading="lazy">
-              {% endif %}
-              <div>
-                <strong>{{ b.book.get('title','Unknown') }}</strong>
-                <small>{{ b.book.get('author','') }}</small>
-              </div>
-            </div>
-          </td>
-          <td>
-            <span class="status-badge status-{{ b.status }}">
-              {% if b.status == 'approved_pending_issue' %}⏳ Collect at Counter
-              {% elif b.status == 'issued' %}✅ Issued
-              {% elif b.status == 'return_pending' %}🔄 Return Pending
-              {% elif b.status == 'returned' %}📗 Returned
-              {% elif b.status == 'expired' %}❌ Expired
-              {% elif b.status == 'counter_issued' %}🏪 Counter Issued
-              {% else %}{{ b.status }}{% endif %}
-            </span>
-            <!-- TASK-3: Countdown timer for pending_issue borrows -->
-            {% if b.status == 'approved_pending_issue' %}
-            <div class="collect-warning">
-              <i class="fa-solid fa-triangle-exclamation"></i>
-              <span>Collect within <strong id="countdown-{{ b.id }}">10:00</strong> or request is cancelled!</span>
-            </div>
-            {% endif %}
-          </td>
-          <td><code class="token-code">{{ b.token }}</code></td>
-          <td>{{ fmt_date(b.borrow_date) if b.borrow_date else '—' }}</td>
-          <td>
-            {% if b.due_date %}
-              <span class="{% if b.current_fine > 0 and b.status == 'issued' %}text-danger{% endif %}">
-                {{ fmt_date(b.due_date) }}
-              </span>
-            {% else %}—{% endif %}
-          </td>
-          <td>
-            {% if b.current_fine > 0 %}
-              <span class="text-danger font-bold">₹{{ b.current_fine }}</span>
-            {% else %}<span class="text-success">—</span>{% endif %}
-          </td>
-          <td>
-            {% if b.status == 'approved_pending_issue' %}
-              <!-- QR Code button -->
-              <a href="{{ url_for('borrow_qr', borrow_id=b.id) }}" class="btn-sm btn-primary" style="display:inline-block;margin-bottom:4px;">QR Code</a>
-              <!-- TASK-2: Cancel button -->
-              <button class="btn-sm btn-danger cancel-borrow-btn"
-                data-borrow-id="{{ b.id }}"
-                data-book-title="{{ b.book.get('title','') | e }}"
-                id="cancel-btn-{{ b.id }}"
-                aria-label="Cancel request for {{ b.book.get('title','') | e }}">
-                <i class="fa-solid fa-xmark"></i> Cancel
-              </button>
-
-            {% elif b.status == 'issued' %}
-              <form method="POST" action="{{ url_for('return_request', borrow_id=b.id) }}" style="display:inline;">
-                <button class="btn-sm btn-warning" onclick="return confirm('Return this book?')">Return</button>
-              </form>
-            {% elif b.status == 'return_pending' %}
-              <a href="{{ url_for('return_qr', borrow_id=b.id) }}" class="btn-sm btn-warning"><i class="fa-solid fa-qrcode"></i> Return QR</a>
-            {% elif b.status == 'returned' %}
-              <span class="text-muted text-sm">Done</span>
-            {% elif b.status == 'expired' %}
-              <span class="text-muted text-sm" style="color:#ef4444;">Expired</span>
-            {% endif %}
-          </td>
-        </tr>
-        {% endfor %}
-        </tbody>
-      </table>
-    </div>
-    {% else %}
-    <div class="empty-state glass-card">
-      <i class="fa-solid fa-book-open"></i>
-      <h3>No borrows yet</h3>
-      <p>Start borrowing books from our collection!</p>
-      <a href="{{ url_for('books') }}" class="btn-primary">Browse Books</a>
-    </div>
-    {% endif %}
-  </section>
-</div>
-
-<!-- TASK-2: Cancel modal -->
-<div id="cancelModal" class="modal-overlay" style="display:none;" role="dialog" aria-modal="true" aria-label="Cancel confirmation">
-  <div class="modal-box glass-card">
-    <h3><i class="fa-solid fa-triangle-exclamation" style="color:#f59e0b;"></i> Cancel Request?</h3>
-    <p id="cancelModalMsg"></p>
-    <p class="text-sm text-muted">The book will be returned to stock immediately.</p>
-    <div class="modal-actions">
-      <button class="btn-outline" onclick="closeCancelModal()">Keep It</button>
-      <button class="btn-danger" id="cancelConfirmBtn" onclick="confirmCancel()">Yes, Cancel</button>
-    </div>
-  </div>
-</div>
-
+{% block extra_head %}
 <style>
-.collect-warning {
-  font-size: .78rem; color: #f59e0b; margin-top: .3rem;
-  display: flex; align-items: center; gap: .3rem;
-}
-.modal-overlay {
-  position: fixed; inset: 0; background: rgba(0,0,0,.7);
-  display: flex; align-items: center; justify-content: center; z-index: 9999;
-  backdrop-filter: blur(4px);
-}
-.modal-box { max-width: 420px; width: 90%; padding: 2rem; text-align: center; }
-.modal-box h3 { margin-bottom: 1rem; font-size: 1.2rem; }
-.modal-box p { margin-bottom: .5rem; color: rgba(255,255,255,.8); }
-.modal-actions { display: flex; gap: 1rem; justify-content: center; margin-top: 1.5rem; flex-wrap: wrap; }
+    .glass-card {
+        background: #18202f;
+        backdrop-filter: blur(12px);
+        transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1);
+        border: 1px solid rgba(124, 58, 237, 0.1);
+    }
+    .glass-card:hover {
+        transform: translateY(-4px);
+        background: #222a3a;
+        box-shadow: 0 0 30px rgba(124, 58, 237, 0.12);
+        border-color: rgba(124, 58, 237, 0.3);
+    }
+    .active-tab-indicator {
+        position: absolute;
+        bottom: -2px;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background-color: #d2bbff;
+    }
 </style>
+{% endblock %}
+
+{% block content %}
+<!-- Header Section -->
+<header class="mb-section-gap mt-6">
+    <h1 class="font-headline-xl text-headline-xl text-on-surface mb-2">My Borrows</h1>
+    <p class="font-body-lg text-body-lg text-on-surface-variant">Manage your current readings, history, and reservations.</p>
+</header>
+
+<!-- Tabs Interface -->
+<div class="flex items-center space-x-6 border-b border-[#4a4455] mb-gutter overflow-x-auto whitespace-nowrap hide-scrollbar">
+    <button class="relative pb-4 font-title-md text-title-md text-primary transition-all flex-shrink-0" id="tab-all" onclick="switchTab('all')">
+        All Borrows
+        <span class="active-tab-indicator" id="indicator-all"></span>
+    </button>
+    <button class="relative pb-4 font-title-md text-title-md text-on-surface-variant hover:text-on-surface transition-all flex-shrink-0" id="tab-queue" onclick="switchTab('queue')">
+        Queue ({{ queue_items|length }})
+        <span class="active-tab-indicator hidden" id="indicator-queue"></span>
+    </button>
+    <button class="relative pb-4 font-title-md text-title-md text-on-surface-variant hover:text-on-surface transition-all flex-shrink-0" id="tab-history" onclick="switchTab('history')">
+        History
+        <span class="active-tab-indicator hidden" id="indicator-history"></span>
+    </button>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter mb-12" id="content-grid">
+    
+    <!-- Active & Historical Borrows -->
+    {% if borrows %}
+        {% for b in borrows %}
+        {% set fine = calculate_fine(b.due_date) if b.status == 'issued' else 0 %}
+        {% set is_history = b.status in ['returned', 'expired', 'rejected'] %}
+        <div class="glass-card p-6 rounded-xl flex gap-6 items-start borrow-item {% if is_history %}item-history hidden opacity-80{% else %}item-active{% endif %} {% if fine > 0 %}border-l-4 border-l-error{% endif %}">
+            <div class="w-32 h-44 flex-shrink-0 bg-[#060e1d] rounded-lg overflow-hidden shadow-md">
+                {% if b.book.get('cover_url') %}
+                    <img class="w-full h-full object-cover" src="{{ b.book.cover_url }}" alt="Cover">
+                {% else %}
+                    <div class="w-full h-full flex items-center justify-center text-[#958da1]">
+                        <span class="material-symbols-outlined text-[64px] opacity-20">book</span>
+                    </div>
+                {% endif %}
+            </div>
+            
+            <div class="flex-grow flex flex-col h-full min-w-0">
+                <div class="flex flex-col sm:flex-row justify-between items-start gap-2 mb-2">
+                    <h3 class="font-title-md text-title-md text-on-surface line-clamp-2" title="{{ b.book.get('title','Unknown') }}">{{ b.book.get('title','Unknown') }}</h3>
+                    
+                    {% if b.status == 'approved_pending_issue' %}
+                        <span class="px-3 py-1 rounded-full bg-primary/20 text-primary text-label-muted font-label-muted uppercase tracking-wider shrink-0 whitespace-nowrap">Collect</span>
+                    {% elif b.status == 'issued' %}
+                        {% if fine > 0 %}
+                            <span class="px-3 py-1 rounded-full bg-error-container text-error text-label-muted font-label-muted uppercase tracking-wider shrink-0 whitespace-nowrap">Overdue</span>
+                        {% else %}
+                            <span class="px-3 py-1 rounded-full bg-secondary-container/20 text-secondary text-label-muted font-label-muted uppercase tracking-wider shrink-0 whitespace-nowrap">Issued</span>
+                        {% endif %}
+                    {% elif b.status == 'return_pending' %}
+                        <span class="px-3 py-1 rounded-full bg-[#18202f] text-on-surface-variant text-label-muted font-label-muted uppercase tracking-wider shrink-0 whitespace-nowrap border border-[#4a4455]">Return Pnd.</span>
+                    {% elif b.status == 'returned' %}
+                        <span class="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-label-muted font-label-muted uppercase tracking-wider shrink-0 whitespace-nowrap border border-emerald-500/20">Returned</span>
+                    {% elif b.status == 'expired' %}
+                        <span class="px-3 py-1 rounded-full bg-surface-container-highest text-on-surface-variant text-label-muted font-label-muted uppercase tracking-wider shrink-0 whitespace-nowrap border border-outline-variant">Expired</span>
+                    {% elif b.status == 'rejected' %}
+                        <span class="px-3 py-1 rounded-full bg-error/10 text-error text-label-muted font-label-muted uppercase tracking-wider shrink-0 whitespace-nowrap border border-error/20">Rejected</span>
+                    {% else %}
+                        <span class="px-3 py-1 rounded-full bg-[#2d3545] text-on-surface-variant text-label-muted font-label-muted uppercase tracking-wider shrink-0 whitespace-nowrap">{{ b.status }}</span>
+                    {% endif %}
+                </div>
+                
+                <p class="font-body-sm text-body-sm text-on-surface-variant mb-4 line-clamp-1">{{ b.book.get('author','') }}</p>
+                
+                <div class="mt-auto grid grid-cols-2 gap-4">
+                    <div>
+                        <span class="block text-label-muted font-label-muted text-on-surface-variant">BORROW DATE</span>
+                        <span class="font-body-sm text-body-sm text-on-surface">{{ fmt_date(b.borrow_date) if b.borrow_date else 'N/A' }}</span>
+                    </div>
+                    {% if b.status in ['issued', 'return_pending'] %}
+                    <div>
+                        <span class="block text-label-muted font-label-muted text-on-surface-variant">DUE DATE</span>
+                        <span class="font-body-sm text-body-sm {% if fine > 0 %}text-error font-bold underline{% else %}text-on-surface{% endif %}">{{ fmt_date(b.due_date) }}</span>
+                    </div>
+                    {% elif b.status == 'returned' %}
+                    <div>
+                        <span class="block text-label-muted font-label-muted text-on-surface-variant">RETURNED ON</span>
+                        <span class="font-body-sm text-body-sm text-on-surface">{{ fmt_date(b.return_date) }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <div class="mt-4 flex gap-3">
+                    {% if b.status == 'approved_pending_issue' %}
+                        <a href="{{ url_for('borrow_qr', borrow_id=b.id) }}" class="flex-1 py-2 bg-primary text-on-primary-fixed font-bold rounded-lg hover:bg-primary/90 transition-colors text-center no-underline">Show Collect QR</a>
+                    {% elif b.status == 'return_pending' %}
+                        <a href="{{ url_for('return_qr', borrow_id=b.id) }}" class="flex-1 py-2 bg-secondary text-on-secondary font-bold rounded-lg hover:bg-secondary/90 transition-colors text-center no-underline">Show Return QR</a>
+                    {% elif b.status == 'issued' %}
+                        <form method="POST" action="{{ url_for('return_request', borrow_id=b.id) }}" class="flex-1">
+                            <button type="submit" class="w-full py-2 border border-primary text-primary font-bold rounded-lg hover:bg-primary/10 transition-colors">Initiate Return</button>
+                        </form>
+                    {% elif b.status == 'returned' %}
+                        <button class="flex-1 py-2 bg-surface-container-highest text-on-surface-variant font-bold rounded-lg cursor-not-allowed" disabled>Completed</button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="col-span-full py-12 flex flex-col items-center justify-center text-on-surface-variant bg-surface-container/50 rounded-2xl border border-dashed border-outline-variant item-active">
+            <span class="material-symbols-outlined text-4xl mb-3 opacity-50">menu_book</span>
+            <p class="font-body-sm text-body-sm">You have no active or past borrows.</p>
+        </div>
+    {% endif %}
+
+    <!-- Queue Items -->
+    {% if queue_items %}
+        {% for q in queue_items %}
+        <div class="glass-card p-6 rounded-xl flex gap-6 items-start border-l-4 border-tertiary-container item-queue hidden" id="queue-item-{{ q.id }}">
+            <div class="w-32 h-44 flex-shrink-0 bg-[#060e1d] rounded-lg overflow-hidden shadow-md">
+                {% if q.book.get('cover_url') %}
+                    <img class="w-full h-full object-cover" src="{{ q.book.cover_url }}" alt="Cover">
+                {% else %}
+                    <div class="w-full h-full flex items-center justify-center text-[#958da1]">
+                        <span class="material-symbols-outlined text-[64px] opacity-20">book</span>
+                    </div>
+                {% endif %}
+            </div>
+            
+            <div class="flex-grow flex flex-col h-full min-w-0">
+                <div class="flex flex-col sm:flex-row justify-between items-start gap-2 mb-2">
+                    <h3 class="font-title-md text-title-md text-on-surface line-clamp-2" title="{{ q.book.get('title','Unknown') }}">{{ q.book.get('title','Unknown') }}</h3>
+                    {% if q.status == 'notified' %}
+                        <span class="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-label-muted font-label-muted uppercase tracking-wider shrink-0 whitespace-nowrap border border-emerald-500/20">Available</span>
+                    {% else %}
+                        <span class="px-3 py-1 rounded-full bg-tertiary-container/30 text-tertiary text-label-muted font-label-muted uppercase tracking-wider shrink-0 whitespace-nowrap border border-tertiary/20">Waitlist: #{{ q.position }}</span>
+                    {% endif %}
+                </div>
+                
+                <p class="font-body-sm text-body-sm text-on-surface-variant mb-4 line-clamp-1">{{ q.book.get('author','') }}</p>
+                
+                <div class="mt-auto">
+                    {% if q.status != 'notified' %}
+                    <div class="w-full bg-[#2d3545] rounded-full h-2 mb-2">
+                        <div class="bg-tertiary h-2 rounded-full" style="width: {{ [100 - (q.position * 10), 10]|max }}%"></div>
+                    </div>
+                    {% endif %}
+                    <span class="text-label-muted font-label-muted text-on-surface-variant uppercase">
+                        Requested: {{ fmt_date(q.created_at) }}
+                    </span>
+                </div>
+                
+                <div class="mt-4 flex gap-3">
+                    <form method="POST" action="{{ url_for('cancel_reservation', reservation_id=q.id) }}" class="flex-1" onsubmit="return confirm('Are you sure you want to cancel this reservation?');">
+                        <button type="submit" class="w-full py-2 border border-error/50 text-error font-bold rounded-lg hover:bg-error/10 transition-colors">Cancel Request</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="col-span-full py-12 flex flex-col items-center justify-center text-on-surface-variant bg-surface-container/50 rounded-2xl border border-dashed border-outline-variant item-queue hidden">
+            <span class="material-symbols-outlined text-4xl mb-3 opacity-50">list_alt</span>
+            <p class="font-body-sm text-body-sm">Your queue is empty.</p>
+        </div>
+    {% endif %}
+
+</div>
+
 {% endblock %}
 
 {% block extra_js %}
 <script>
-// ── TASK-2: Cancel borrow ──
-let _cancelBorrowId = null;
+    function switchTab(tab) {
+        const tabs = ['all', 'queue', 'history'];
+        
+        const activeItems = document.querySelectorAll('.item-active');
+        const historyItems = document.querySelectorAll('.item-history');
+        const queueItems = document.querySelectorAll('.item-queue');
 
-// Event delegation — avoids quote escaping issues in Jinja onclick attrs
-document.addEventListener('click', function(e) {
-  const btn = e.target.closest('.cancel-borrow-btn');
-  if (btn) cancelBorrow(btn.dataset.borrowId, btn.dataset.bookTitle);
-});
+        tabs.forEach(t => {
+            const btn = document.getElementById('tab-' + t);
+            const indicator = document.getElementById('indicator-' + t);
+            
+            if (t === tab) {
+                btn.classList.add('text-primary');
+                btn.classList.remove('text-on-surface-variant');
+                indicator.classList.remove('hidden');
+            } else {
+                btn.classList.remove('text-primary');
+                btn.classList.add('text-on-surface-variant');
+                indicator.classList.add('hidden');
+            }
+        });
 
-function cancelBorrow(borrowId, bookTitle) {
-  _cancelBorrowId = borrowId;
-  document.getElementById('cancelModalMsg').textContent =
-    `Cancel your request for "${bookTitle}"?`;
-  document.getElementById('cancelModal').style.display = 'flex';
-}
-
-function closeCancelModal() {
-  document.getElementById('cancelModal').style.display = 'none';
-  _cancelBorrowId = null;
-}
-
-async function confirmCancel() {
-  if (!_cancelBorrowId) return;
-  const btn = document.getElementById('cancelConfirmBtn');
-  btn.disabled = true; btn.textContent = 'Cancelling...';
-  try {
-    const res  = await fetch(`/cancel-borrow/${_cancelBorrowId}`, {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({})
-    });
-    const data = await res.json();
-    if (data.success) {
-      // Remove row from table without reload
-      const row = document.getElementById(`borrow-row-${_cancelBorrowId}`);
-      if (row) {
-        row.style.transition = 'opacity .4s';
-        row.style.opacity    = '0';
-        setTimeout(() => row.remove(), 400);
-      }
-      showToast('✅ Request cancelled. Book is available again.', 'success');
-    } else {
-      showToast('❌ ' + (data.error || 'Could not cancel'), 'danger');
-    }
-  } catch (e) {
-    showToast('❌ Network error. Please try again.', 'danger');
-  }
-  closeCancelModal();
-}
-
-// ── TASK-3: Countdown timers ──
-// Find all countdown elements and poll the deadline API
-document.querySelectorAll('[id^="countdown-"]').forEach(el => {
-  const borrowId = el.id.replace('countdown-', '');
-  startCountdown(borrowId, el);
-});
-
-function startCountdown(borrowId, el) {
-  function tick() {
-    fetch(`/api/borrow-deadline/${borrowId}`)
-      .then(r => r.json())
-      .then(data => {
-        if (data.seconds_remaining === null) { el.textContent = '—'; return; }
-        if (data.expired || data.seconds_remaining <= 0) {
-          el.textContent = '00:00';
-          const row = document.getElementById(`borrow-row-${borrowId}`);
-          if (row) {
-            row.style.opacity = '.4';
-            const badge = row.querySelector('.status-badge');
-            if (badge) { badge.className = 'status-badge status-expired'; badge.textContent = '❌ Expired — Returned to Stock'; }
-            const cancelBtn = document.getElementById(`cancel-btn-${borrowId}`);
-            if (cancelBtn) cancelBtn.remove();
-          }
-          return; // Stop polling
+        if (tab === 'queue') {
+            activeItems.forEach(c => c.classList.add('hidden'));
+            historyItems.forEach(c => c.classList.add('hidden'));
+            queueItems.forEach(c => c.classList.remove('hidden'));
+        } else if (tab === 'history') {
+            activeItems.forEach(c => c.classList.add('hidden'));
+            historyItems.forEach(c => c.classList.remove('hidden'));
+            queueItems.forEach(c => c.classList.add('hidden'));
+        } else {
+            activeItems.forEach(c => c.classList.remove('hidden'));
+            historyItems.forEach(c => c.classList.add('hidden'));
+            queueItems.forEach(c => c.classList.add('hidden'));
         }
-        const m = Math.floor(data.seconds_remaining / 60);
-        const s = data.seconds_remaining % 60;
-        el.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
-        // Color: red < 2min, orange < 5min
-        if (data.seconds_remaining < 120) el.style.color = '#ef4444';
-        else if (data.seconds_remaining < 300) el.style.color = '#f59e0b';
-        setTimeout(tick, 5000); // Poll every 5s (not every 1s to avoid server load on Render)
-      })
-      .catch(() => setTimeout(tick, 10000));
-  }
-  tick();
-}
-
-// ── Simple toast helper ──
-function showToast(msg, type) {
-  const t = document.createElement('div');
-  t.className = `flash flash-${type}`;
-  t.style.cssText = 'position:fixed;bottom:1.5rem;right:1.5rem;z-index:9999;max-width:340px;animation:none;';
-  t.innerHTML = `<span>${msg}</span><button onclick="this.parentElement.remove()"><i class="fa-solid fa-xmark"></i></button>`;
-  document.body.appendChild(t);
-  setTimeout(() => { if (t.parentElement) t.style.opacity = '0'; setTimeout(() => t.remove(), 400); }, 4000);
-}
+    }
 </script>
 {% endblock %}
-
-

@@ -1,208 +1,213 @@
-<!--
-Copyright © Sabarna Barik
-Non-commercial educational use only. Credit required.
--->
 {% extends 'base.html' %}
-{% block title %}Dashboard — MyLibrary{% endblock %}
+{% block title %}Student Dashboard | MyLibrary{% endblock %}
+
+{% block extra_head %}
+<style>
+    .glass-card {
+        background: #101827;
+        transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1);
+        border: 1px solid rgba(124, 58, 237, 0.1);
+    }
+    .glass-card:hover {
+        transform: translateY(-4px);
+        background: #1b2333;
+        box-shadow: 0 0 30px rgba(124, 58, 237, 0.12);
+        border: 1px solid rgba(124, 58, 237, 0.3);
+    }
+    .active-glow {
+        box-shadow: 0 0 20px rgba(124, 58, 237, 0.4);
+    }
+    .skeleton {
+        animation: skeleton-loading 1s linear infinite alternate;
+    }
+    @keyframes skeleton-loading {
+        0% { background-color: rgba(255, 255, 255, 0.05); }
+        100% { background-color: rgba(255, 255, 255, 0.1); }
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="page-container">
-  <div class="page-header">
-    <h1><i class="fa-solid fa-house"></i> Welcome, {{ session.name.split()[0] }}!</h1>
-    <p>Your library at a glance</p>
-  </div>
-
-  <!-- TASK-8: Skeleton Stats Row -->
-  <div class="stats-row" id="skelStats">
-    {% for _ in range(3) %}
-    <div class="stat-card" style="display:flex;align-items:center;gap:1rem;">
-      <div class="skeleton" style="width:44px;height:44px;border-radius:12px;flex-shrink:0;"></div>
-      <div style="flex:1;display:flex;flex-direction:column;gap:8px;">
-        <div class="skeleton" style="height:22px;width:50%;border-radius:6px;"></div>
-        <div class="skeleton" style="height:12px;width:75%;border-radius:4px;"></div>
-      </div>
-    </div>
-    {% endfor %}
-  </div>
-
-  <!-- Real Stats Row -->
-  <div class="stats-row" id="realStats" style="display:none;">
-    <div class="stat-card">
-      <div class="stat-icon"><i class="fa-solid fa-book-open-reader"></i></div>
-      <div class="stat-info">
-        <span class="stat-val">{{ borrow_count }}</span>
-        <span class="stat-label">Books Borrowed</span>
-      </div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-icon green"><i class="fa-solid fa-book-open"></i></div>
-      <div class="stat-info">
-        <span class="stat-val">{{ max_books - borrow_count }}</span>
-        <span class="stat-label">Can Still Borrow</span>
-      </div>
-    </div>
+<!-- Welcome Header -->
+<header class="mb-section-gap mt-6">
+    <h1 class="font-headline-xl text-headline-xl text-on-surface">Welcome back, {{ session.name.split()[0] }}.</h1>
     {% if overdue_count > 0 %}
-    <div class="stat-card red">
-      <div class="stat-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
-      <div class="stat-info">
-        <span class="stat-val">{{ overdue_count }}</span>
-        <span class="stat-label">Overdue Books</span>
-      </div>
-    </div>
+    <p class="font-body-lg text-body-lg text-error mt-2">You have {{ overdue_count }} book{% if overdue_count > 1 %}s{% endif %} overdue. Please return them to avoid fines.</p>
+    {% else %}
+    <p class="font-body-lg text-body-lg text-on-surface-variant mt-2">Your library dashboard. Ready to learn something new?</p>
     {% endif %}
-    <div class="stat-card">
-      <div class="stat-icon purple"><i class="fa-solid fa-coins"></i></div>
-      <div class="stat-info">
-        <a href="{{ url_for('books') }}" class="stat-link"><i class="fa-solid fa-arrow-right"></i> Browse Books</a>
-      </div>
-    </div>
-  </div>
+</header>
 
-  <!-- TASK-8: Skeleton Active Borrows -->
-  <section class="section" id="skelBorrowCards">
-    <div class="section-header">
-      <div class="skeleton" style="height:20px;width:160px;border-radius:6px;"></div>
-    </div>
-    <div class="borrow-cards">
-      {% for _ in range(2) %}
-      <div class="borrow-card glass-card" style="display:flex;gap:1rem;align-items:flex-start;padding:1rem;">
-        <div class="skeleton" style="width:60px;height:82px;border-radius:8px;flex-shrink:0;"></div>
-        <div style="flex:1;display:flex;flex-direction:column;gap:10px;padding-top:4px;">
-          <div class="skeleton" style="height:16px;width:80%;border-radius:5px;"></div>
-          <div class="skeleton" style="height:12px;width:55%;border-radius:5px;"></div>
-          <div class="skeleton" style="height:28px;width:40%;border-radius:8px;"></div>
+<!-- Stats Grid -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter mb-section-gap">
+    <!-- Books Borrowed -->
+    <div class="glass-card p-6 rounded-xl flex items-center justify-between">
+        <div>
+            <p class="font-label-muted text-label-muted uppercase text-secondary">Books Borrowed</p>
+            <h2 class="font-headline-lg text-headline-lg mt-1 text-on-surface">{{ borrow_count }}</h2>
         </div>
-      </div>
-      {% endfor %}
-    </div>
-  </section>
-
-  <!-- Real Active Borrows -->
-  <div id="realBorrowCards" style="display:none;">
-  {% if active_borrows %}
-  <section class="section">
-    <div class="section-header">
-      <h2><i class="fa-solid fa-bookmark"></i> Active Borrows</h2>
-      <a href="{{ url_for('my_borrows') }}" class="btn-link">View All <i class="fa-solid fa-arrow-right"></i></a>
-    </div>
-    <div class="borrow-cards">
-      {% for b in active_borrows %}
-      <div class="borrow-card glass-card">
-        <div class="borrow-cover">
-          {% if b.book.get('cover_url') %}
-            <img src="{{ b.book.cover_url }}" alt="Cover" loading="lazy">
-          {% else %}
-            <div class="cover-placeholder"><i class="fa-solid fa-book"></i></div>
-          {% endif %}
+        <div class="w-12 h-12 bg-primary-container/20 rounded-full flex items-center justify-center">
+            <span class="material-symbols-outlined text-primary">auto_stories</span>
         </div>
-        <div class="borrow-info">
-          <h3>{{ b.book.get('title','Unknown') }}</h3>
-          <p class="text-muted">{{ b.book.get('author','') }}</p>
-          <div class="borrow-meta">
-            <span class="status-badge status-{{ b.status }}">
-              {% if b.status == 'approved_pending_issue' %}<i class="fa-solid fa-qrcode"></i> Collect at Counter
-              {% elif b.status == 'issued' %}<i class="fa-solid fa-check-circle"></i> Issued
-              {% elif b.status == 'return_pending' %}<i class="fa-solid fa-rotate-left"></i> Return Pending
-              {% endif %}
-            </span>
-            {% if b.status == 'issued' %}
-              {% set fine = calculate_fine(b.due_date) %}
-              <span class="due-info {% if fine > 0 %}overdue{% endif %}">
-                {% if fine > 0 %}<i class="fa-solid fa-exclamation-triangle"></i> Fine: ₹{{ fine }}
-                {% else %}<i class="fa-regular fa-clock"></i> Due: {{ fmt_date(b.due_date) }}
-                {% endif %}
-              </span>
-            {% endif %}
-          </div>
-          {% if b.status == 'approved_pending_issue' %}
-          <a href="{{ url_for('borrow_qr', borrow_id=b.id) }}" class="btn-sm btn-primary">Show QR</a>
-          {% elif b.status == 'return_pending' %}
-          <a href="{{ url_for('return_qr', borrow_id=b.id) }}" class="btn-sm btn-warning">Show Return QR</a>
-          {% endif %}
+    </div>
+    
+    <!-- Can Still Borrow -->
+    <div class="glass-card p-6 rounded-xl flex items-center justify-between">
+        <div>
+            <p class="font-label-muted text-label-muted uppercase text-secondary">Can Still Borrow</p>
+            <h2 class="font-headline-lg text-headline-lg mt-1 text-on-surface">{{ max_books - borrow_count }}</h2>
         </div>
-      </div>
-      {% endfor %}
-    </div>
-  </section>
-  {% endif %}
-  </div>
-
-  <!-- TASK-8: Skeleton Recent Books -->
-  <section class="section" id="skelRecentBooks">
-    <div class="section-header">
-      <div class="skeleton" style="height:20px;width:180px;border-radius:6px;"></div>
-    </div>
-    <div class="books-grid">
-      {% for _ in range(4) %}
-      <div class="book-card glass-card">
-        <div class="skeleton" style="width:100%;height:140px;border-radius:10px 10px 0 0;"></div>
-        <div class="book-info" style="display:flex;flex-direction:column;gap:8px;padding:10px;">
-          <div class="skeleton" style="height:14px;width:85%;border-radius:5px;"></div>
-          <div class="skeleton" style="height:11px;width:60%;border-radius:5px;"></div>
-          <div class="skeleton" style="height:10px;width:40%;border-radius:99px;"></div>
+        <div class="w-12 h-12 bg-secondary-container/20 rounded-full flex items-center justify-center">
+            <span class="material-symbols-outlined text-[#adc6ff]">add_task</span>
         </div>
-      </div>
-      {% endfor %}
     </div>
-  </section>
-
-  <!-- Real Recent Books -->
-  <section class="section" id="realRecentBooks" style="display:none;">
-    <div class="section-header">
-      <h2><i class="fa-solid fa-sparkles"></i> Recently Added</h2>
-      <a href="{{ url_for('books') }}" class="btn-link">Browse All <i class="fa-solid fa-arrow-right"></i></a>
-    </div>
-    <div class="books-grid">
-      {% for book in recent_books %}
-      <a href="{{ url_for('book_detail', book_id=book.id) }}" class="book-card glass-card">
-        <div class="book-cover">
-          {% if book.get('cover_url') %}
-            <img src="{{ book.cover_url }}" alt="{{ book.title }}" loading="lazy">
-          {% else %}
-            <div class="cover-placeholder-lg"><i class="fa-solid fa-book"></i></div>
-          {% endif %}
-          <div class="book-available {% if book.available_quantity > 0 %}avail{% else %}unavail{% endif %}">
-            {{ 'Available' if book.available_quantity > 0 else 'Queued' }}
-          </div>
+    
+    <!-- Overdue -->
+    <div class="glass-card p-6 rounded-xl flex items-center justify-between {% if overdue_count > 0 %}border-l-4 border-error{% endif %}">
+        <div>
+            <p class="font-label-muted text-label-muted uppercase {% if overdue_count > 0 %}text-error{% else %}text-on-surface-variant{% endif %}">Overdue</p>
+            <h2 class="font-headline-lg text-headline-lg mt-1 {% if overdue_count > 0 %}text-error{% else %}text-on-surface-variant{% endif %}">{{ overdue_count }}</h2>
         </div>
-        <div class="book-info">
-          <h4>{{ book.title }}</h4>
-          <p>{{ book.author or 'Unknown' }}</p>
-          <span class="book-cat">{{ book.category or 'General' }}</span>
+        <div class="w-12 h-12 {% if overdue_count > 0 %}bg-error-container/20{% else %}bg-surface-container-highest{% endif %} rounded-full flex items-center justify-center">
+            <span class="material-symbols-outlined {% if overdue_count > 0 %}text-error{% else %}text-outline-variant{% endif %}">warning</span>
         </div>
-      </a>
-      {% else %}
-      <div class="empty-state glass-card" style="grid-column:1/-1;">
-        <i class="fa-solid fa-book-open"></i>
-        <h3>No books yet</h3>
-        <p>Ask your admin to add some books!</p>
-      </div>
-      {% endfor %}
     </div>
-  </section>
+    
+    <!-- Browse Library Action Card -->
+    <a href="{{ url_for('books') }}" class="bg-primary-container hover:bg-[#732ee4] p-6 rounded-xl flex flex-col justify-between hover:scale-[1.02] transition-transform cursor-pointer relative overflow-hidden active-glow no-underline">
+        <div class="z-10">
+            <h3 class="font-title-md text-title-md text-on-primary-container">Browse Library</h3>
+            <p class="font-body-sm text-body-sm text-on-primary-container/80 mt-1">Discover your next read.</p>
+        </div>
+        <div class="z-10 mt-4 self-end">
+            <span class="material-symbols-outlined text-on-primary-container text-4xl">arrow_forward_ios</span>
+        </div>
+        <!-- Abstract BG pattern -->
+        <div class="absolute -right-4 -bottom-4 opacity-20 transform rotate-12">
+            <span class="material-symbols-outlined text-[120px] text-white">search</span>
+        </div>
+    </a>
 </div>
+
+<!-- Layout Wrapper for Borrows and Recents -->
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-section-gap mb-12">
+    <!-- Active Borrows Section (Left/Center) -->
+    <section class="xl:col-span-8">
+        <div class="flex items-center justify-between mb-stack-md">
+            <h2 class="font-headline-lg text-headline-lg text-on-surface">Active Borrows</h2>
+            <a href="{{ url_for('my_borrows') }}" class="text-primary font-label-muted text-label-muted flex items-center gap-1 hover:underline no-underline">
+                VIEW HISTORY <span class="material-symbols-outlined text-sm">history</span>
+            </a>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter">
+            {% if active_borrows %}
+                {% for b in active_borrows %}
+                {% set fine = calculate_fine(b.due_date) %}
+                <div class="glass-card p-4 rounded-xl flex gap-4 {% if fine > 0 %}border border-error/50{% endif %}">
+                    <div class="w-24 h-36 rounded-lg overflow-hidden shadow-lg flex-shrink-0 bg-[#060e1d]">
+                        {% if b.book.get('cover_url') %}
+                            <img src="{{ b.book.cover_url }}" class="w-full h-full object-cover" alt="Cover">
+                        {% else %}
+                            <div class="w-full h-full flex items-center justify-center text-[#958da1]">
+                                <span class="material-symbols-outlined text-4xl opacity-50">book</span>
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="flex flex-col py-1 flex-1">
+                        <div>
+                            <h3 class="font-title-md text-title-md text-on-surface line-clamp-1" title="{{ b.book.get('title','Unknown') }}">{{ b.book.get('title','Unknown') }}</h3>
+                            <p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-1">{{ b.book.get('author','') }}</p>
+                        </div>
+                        
+                        <div class="mt-auto">
+                            {% if b.status == 'approved_pending_issue' %}
+                                <div class="bg-primary/10 text-primary px-2 py-1 rounded-full text-[10px] font-bold inline-flex items-center gap-1 mb-2 border border-primary/20">
+                                    <span class="material-symbols-outlined text-[12px]">qr_code</span> READY TO COLLECT
+                                </div>
+                                <a href="{{ url_for('borrow_qr', borrow_id=b.id) }}" class="block w-full text-center bg-primary text-on-primary text-xs font-bold py-1.5 rounded hover:opacity-90 no-underline transition-opacity">Show QR</a>
+                            
+                            {% elif b.status == 'return_pending' %}
+                                <div class="bg-secondary/10 text-secondary px-2 py-1 rounded-full text-[10px] font-bold inline-flex items-center gap-1 mb-2 border border-secondary/20">
+                                    <span class="material-symbols-outlined text-[12px]">rotate_left</span> RETURN PENDING
+                                </div>
+                                <a href="{{ url_for('return_qr', borrow_id=b.id) }}" class="block w-full text-center bg-secondary text-on-secondary text-xs font-bold py-1.5 rounded hover:opacity-90 no-underline transition-opacity">Show Return QR</a>
+
+                            {% elif b.status == 'issued' %}
+                                {% if fine > 0 %}
+                                    <div class="bg-error/10 text-error px-2 py-1 rounded-full text-[10px] font-bold inline-block mb-2 border border-error/20">
+                                        OVERDUE (₹{{ fine }} FINE)
+                                    </div>
+                                {% else %}
+                                    <div class="bg-[#10b981]/10 text-[#10b981] px-2 py-1 rounded-full text-[10px] font-bold inline-block mb-2 border border-[#10b981]/20">
+                                        ON TIME
+                                    </div>
+                                {% endif %}
+                                <p class="font-label-muted text-[11px] text-on-surface-variant">Due: {{ fmt_date(b.due_date) }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="col-span-full py-12 flex flex-col items-center justify-center text-on-surface-variant bg-[#18202f]/50 rounded-2xl border border-dashed border-[#2d3545]">
+                    <span class="material-symbols-outlined text-4xl mb-3 opacity-50">auto_stories</span>
+                    <p class="font-body-sm text-body-sm">You have no active borrows at the moment.</p>
+                </div>
+            {% endif %}
+        </div>
+    </section>
+    
+    <!-- Recently Added Sidebar (Right) -->
+    <aside class="xl:col-span-4 mt-8 xl:mt-0">
+        <div class="flex items-center justify-between mb-stack-md">
+            <h2 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">Recently Added</h2>
+        </div>
+        
+        <div class="space-y-4">
+            {% if recent_books %}
+                {% for rb in recent_books %}
+                <a href="{{ url_for('book_detail', book_id=rb.id) }}" class="glass-card p-3 rounded-xl flex items-center gap-4 hover:bg-[#222a3a] transition-all no-underline group block">
+                    <div class="w-12 h-16 rounded overflow-hidden flex-shrink-0 bg-[#060e1d]">
+                        {% if rb.cover_url %}
+                            <img src="{{ rb.cover_url }}" class="w-full h-full object-cover group-hover:scale-110 transition-transform" alt="Cover">
+                        {% else %}
+                            <div class="w-full h-full flex items-center justify-center text-[#958da1]">
+                                <span class="material-symbols-outlined text-xl opacity-50">book</span>
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h4 class="font-body-lg text-sm font-semibold text-[#dbe2f8] group-hover:text-primary transition-colors leading-tight line-clamp-1 mb-1">{{ rb.title }}</h4>
+                        <p class="font-label-muted text-[11px] text-[#ccc3d8] line-clamp-1">{{ rb.author }}</p>
+                    </div>
+                </a>
+                {% endfor %}
+            {% else %}
+                <div class="py-8 text-center text-on-surface-variant font-body-sm">
+                    No recent books found.
+                </div>
+            {% endif %}
+            
+            <a href="{{ url_for('books') }}" class="w-full block py-3 border border-[#4a4455] text-center rounded-xl font-label-muted text-label-muted hover:bg-[#222a3a] text-white hover:text-white transition-colors no-underline">
+                EXPLORE NEW ARRIVALS
+            </a>
+        </div>
+    </aside>
+</div>
+
+<!-- Interactive Layer: Ambient Glow Micro-interaction -->
+<div class="fixed top-0 left-0 w-[400px] h-[400px] rounded-full bg-primary/5 blur-[100px] pointer-events-none z-0" id="cursor-glow"></div>
 {% endblock %}
 
 {% block extra_js %}
 <script>
-// TASK-8: Swap all skeletons → real content together
-(function(){
-  function revealAll() {
-    [
-      ['skelStats',       'realStats',       'flex'],
-      ['skelBorrowCards', 'realBorrowCards',  'block'],
-      ['skelRecentBooks', 'realRecentBooks',  'block'],
-    ].forEach(function(pair){
-      var s = document.getElementById(pair[0]);
-      var r = document.getElementById(pair[1]);
-      if (s) { s.style.transition='opacity .35s'; s.style.opacity='0'; setTimeout(function(){s.remove();}, 360); }
-      if (r) { r.style.display=pair[2]; r.style.opacity='0'; r.style.transition='opacity .35s'; setTimeout(function(){r.style.opacity='1';}, 30); }
+    const glow = document.getElementById('cursor-glow');
+    document.addEventListener('mousemove', (e) => {
+        const x = e.clientX - 200;
+        const y = e.clientY - 200;
+        glow.style.transform = `translate(${x}px, ${y}px)`;
     });
-  }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', revealAll);
-  } else {
-    revealAll();
-  }
-})();
 </script>
 {% endblock %}

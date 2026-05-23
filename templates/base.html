@@ -9,83 +9,218 @@ Non-commercial educational use only. Credit required.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{% block title %}MyLibrary{% endblock %}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Raleway:wght@300;400;500;600;700;800&family=Nunito:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%230a1628'/><text y='.9em' font-size='80' x='10'>📚</text></svg>">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+tailwind.config = {
+    darkMode: "class",
+    theme: {
+        extend: {
+            "colors": {
+                "tertiary-container": "#7645e0", "surface-container-low": "#101827", "secondary-container": "#0566d9",
+                "tertiary-fixed-dim": "#d0bcff", "surface-bright": "#31394a", "surface-container-high": "#1a2333",
+                "primary-fixed-dim": "#d2bbff", "on-primary-fixed": "#25005a", "on-secondary-container": "#e6ecff",
+                "on-error-container": "#ffdad6", "outline": "#958da1", "on-tertiary-fixed-variant": "#5516be",
+                "surface-tint": "#d2bbff", "tertiary": "#d0bcff", "outline-variant": "#4a4455",
+                "on-tertiary-fixed": "#23005c", "error-container": "#93000a", "primary-container": "#7c3aed",
+                "on-surface": "#ffffff", "inverse-on-surface": "#293041", "on-surface-variant": "#8b94ac",
+                "secondary": "#adc6ff", "tertiary-fixed": "#e9ddff", "on-secondary-fixed-variant": "#004395",
+                "surface-container-lowest": "#060e1d", "on-primary": "#ffffff", "error": "#ffb4ab",
+                "secondary-fixed": "#d8e2ff", "surface-container": "#101827", "surface": "#050816",
+                "on-primary-fixed-variant": "#5a00c6", "surface-container-highest": "#1f2937", "on-tertiary": "#ffffff",
+                "primary": "#d2bbff", "primary-fixed": "#eaddff", "surface-variant": "#1f2937",
+                "on-primary-container": "#ffffff", "inverse-surface": "#dbe2f8", "on-error": "#690005",
+                "on-background": "#ffffff", "on-secondary": "#ffffff", "surface-dim": "#050816",
+                "on-tertiary-container": "#ffffff", "secondary-fixed-dim": "#adc6ff", "inverse-primary": "#732ee4",
+                "on-secondary-fixed": "#001a42", "background": "#050816"
+            },
+            "fontFamily": {
+                "headline-lg-mobile": ["Inter"], "headline-lg": ["Inter"], "title-md": ["Inter"],
+                "headline-xl": ["Inter"], "body-sm": ["Inter"], "body-lg": ["Inter"], "label-muted": ["Inter"]
+            },
+            "spacing": {
+                "container-padding": "32px", "stack-sm": "8px", "section-gap": "24px",
+                "stack-md": "16px", "gutter": "20px"
+            },
+            "fontSize": {
+                "title-md": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+                "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                "headline-lg-mobile": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+                "headline-xl": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+                "label-muted": ["12px", { "lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "500" }],
+                "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }]
+            }
+        }
+    }
+}
+</script>
 {% block extra_head %}{% endblock %}
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+<style>
+    body {
+        background-color: #0b1124;
+        background-image: 
+            radial-gradient(circle at 15% 75%, rgba(29, 78, 216, 0.3) 0%, transparent 50%),
+            radial-gradient(circle at 85% 15%, rgba(13, 148, 136, 0.25) 0%, transparent 50%);
+        background-attachment: fixed;
+    }
+</style>
 </head>
-<body class="has-bg">
-<div class="bg-overlay"></div>
+<body class="text-[#ffffff] font-['Inter'] min-h-screen flex flex-col">
+
 
 <!-- Cold start overlay and page loader removed for faster navigation -->
 
 <!-- Navbar -->
-<nav class="glass-nav">
-  <div class="nav-container">
-    <a href="{{ url_for('home') }}" class="nav-brand">
-      <i class="fa-solid fa-book-open"></i>
-      <span>MyLibrary</span>
+<!-- Tailwind Desktop Navbar -->
+<nav class="hidden md:flex fixed top-0 left-0 w-full z-50 justify-between items-center px-8 py-4 bg-[#050816]/80 backdrop-blur-md shadow-sm border-b border-[#1f2937]">
+  <div class="flex items-center gap-2">
+    <a href="{{ url_for('home') }}" class="flex items-center gap-2">
+      <span class="material-symbols-outlined text-[#7c3aed]" style="font-variation-settings: 'FILL' 1;">local_library</span>
+      <span class="text-xl font-bold text-white font-['Inter']">MyLibrary</span>
     </a>
-    <button class="nav-toggle" onclick="toggleNav()"><i class="fa-solid fa-bars"></i></button>
-    <div class="nav-menu" id="navMenu">
-      {% if session.user_id %}
-        {% if session.role == 'admin' %}
-          <a href="{{ url_for('admin_dashboard') }}" class="nav-link {% if request.endpoint == 'admin_dashboard' %}active{% endif %}"><i class="fa-solid fa-gauge"></i> Dashboard</a>
-          <a href="{{ url_for('admin_users') }}" class="nav-link {% if 'users' in request.endpoint %}active{% endif %}"><i class="fa-solid fa-users"></i> Users</a>
-          <a href="{{ url_for('admin_books') }}" class="nav-link {% if 'books' in request.endpoint %}active{% endif %}"><i class="fa-solid fa-book-open"></i> Books</a>
-          <a href="{{ url_for('admin_borrows') }}" class="nav-link {% if 'borrows' in request.endpoint %}active{% endif %}"><i class="fa-solid fa-list"></i> Borrows</a>
-          <a href="{{ url_for('admin_counter_issue') }}" class="nav-link {% if 'counter' in request.endpoint %}active{% endif %}"><i class="fa-solid fa-shop"></i> Counter</a>
-          <a href="{{ url_for('admin_analytics') }}" class="nav-link {% if 'analytics' in request.endpoint %}active{% endif %}"><i class="fa-solid fa-chart-line"></i> Analytics</a>
-          <a href="{{ url_for('admin_promote') }}" class="nav-link {% if 'promote' in request.endpoint %}active{% endif %}"><i class="fa-solid fa-arrow-up"></i> Promote</a>
-        {% else %}
-          <a href="{{ url_for('index') }}" class="nav-link {% if request.endpoint == 'index' %}active{% endif %}"><i class="fa-solid fa-house"></i> Home</a>
-          <a href="{{ url_for('books') }}" class="nav-link {% if request.endpoint == 'books' %}active{% endif %}"><i class="fa-solid fa-book"></i> Books</a>
-          <a href="{{ url_for('my_borrows') }}" class="nav-link {% if request.endpoint == 'my_borrows' %}active{% endif %}"><i class="fa-solid fa-bookmark"></i> My Borrows</a>
-          <a href="{{ url_for('helpdesk') }}" class="nav-link {% if request.endpoint == 'helpdesk' %}active{% endif %}"><i class="fa-solid fa-headset"></i> Help</a>
-        {% endif %}
-        <div class="nav-user-dropdown" id="navUserDropdown">
-          <button class="nav-username" onclick="toggleUserMenu(event)" id="navUserBtn">
-            {% if current_user and current_user.profile_image_url %}
-              <img src="{{ current_user.profile_image_url }}" alt="avatar" class="nav-avatar-img">
-            {% else %}
-              <i class="fa-solid fa-user-circle"></i>
-            {% endif %}
-            {{ session.name.split()[0] }}
-            <i class="fa-solid fa-chevron-down nav-chevron"></i>
-          </button>
-          <div class="nav-dropdown-menu" id="navDropMenu">
-            {% if session.role != 'admin' %}
-            <a href="{{ url_for('user_profile') }}" class="nav-dropdown-item"><i class="fa-solid fa-user-pen"></i> My Profile</a>
-            {% endif %}
-            <a href="{{ url_for('logout') }}" class="nav-dropdown-item nav-dropdown-danger"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
-          </div>
-        </div>
+  </div>
+  <div class="flex gap-4">
+    {% if session.user_id %}
+      {% if session.role == 'admin' %}
+        <a class="text-[#8b94ac] hover:text-white transition-colors font-medium text-sm transition-all duration-200 hover:bg-[#1a2333]/50 flex items-center gap-2 px-3 py-2 rounded {% if request.endpoint == 'admin_dashboard' %}text-[#d2bbff] border-b-2 border-[#d2bbff]{% endif %}" href="{{ url_for('admin_dashboard') }}"><span class="material-symbols-outlined text-sm">dashboard</span> Dashboard</a>
+        <a class="text-[#8b94ac] hover:text-white transition-colors font-medium text-sm transition-all duration-200 hover:bg-[#1a2333]/50 flex items-center gap-2 px-3 py-2 rounded {% if 'users' in request.endpoint %}text-[#d2bbff] border-b-2 border-[#d2bbff]{% endif %}" href="{{ url_for('admin_users') }}"><span class="material-symbols-outlined text-sm">group</span> Users</a>
+        <a class="text-[#8b94ac] hover:text-white transition-colors font-medium text-sm transition-all duration-200 hover:bg-[#1a2333]/50 flex items-center gap-2 px-3 py-2 rounded {% if 'books' in request.endpoint %}text-[#d2bbff] border-b-2 border-[#d2bbff]{% endif %}" href="{{ url_for('admin_books') }}"><span class="material-symbols-outlined text-sm">menu_book</span> Books</a>
+        <a class="text-[#8b94ac] hover:text-white transition-colors font-medium text-sm transition-all duration-200 hover:bg-[#1a2333]/50 flex items-center gap-2 px-3 py-2 rounded {% if 'borrows' in request.endpoint %}text-[#d2bbff] border-b-2 border-[#d2bbff]{% endif %}" href="{{ url_for('admin_borrows') }}"><span class="material-symbols-outlined text-sm">import_export</span> Borrows</a>
+        <a class="text-[#8b94ac] hover:text-white transition-colors font-medium text-sm transition-all duration-200 hover:bg-[#1a2333]/50 flex items-center gap-2 px-3 py-2 rounded {% if 'counter' in request.endpoint %}text-[#d2bbff] border-b-2 border-[#d2bbff]{% endif %}" href="{{ url_for('admin_counter_issue') }}"><span class="material-symbols-outlined text-sm">point_of_sale</span> Counter</a>
+        <a class="text-[#8b94ac] hover:text-white transition-colors font-medium text-sm transition-all duration-200 hover:bg-[#1a2333]/50 flex items-center gap-2 px-3 py-2 rounded {% if 'analytics' in request.endpoint %}text-[#d2bbff] border-b-2 border-[#d2bbff]{% endif %}" href="{{ url_for('admin_analytics') }}"><span class="material-symbols-outlined text-sm">analytics</span> Analytics</a>
+        <a class="text-[#8b94ac] hover:text-white transition-colors font-medium text-sm transition-all duration-200 hover:bg-[#1a2333]/50 flex items-center gap-2 px-3 py-2 rounded {% if 'promote' in request.endpoint %}text-[#d2bbff] border-b-2 border-[#d2bbff]{% endif %}" href="{{ url_for('admin_promote') }}"><span class="material-symbols-outlined text-sm">campaign</span> Promote</a>
+      {% else %}
+        <a class="text-[#8b94ac] hover:text-white transition-colors font-medium text-sm transition-all duration-200 hover:bg-[#1a2333]/50 flex items-center gap-2 px-3 py-2 rounded {% if request.endpoint == 'index' %}text-[#d2bbff] border-b-2 border-[#d2bbff]{% endif %}" href="{{ url_for('index') }}"><span class="material-symbols-outlined text-sm">home</span> Home</a>
+        <a class="text-[#8b94ac] hover:text-white transition-colors font-medium text-sm transition-all duration-200 hover:bg-[#1a2333]/50 flex items-center gap-2 px-3 py-2 rounded {% if request.endpoint == 'books' %}text-[#d2bbff] border-b-2 border-[#d2bbff]{% endif %}" href="{{ url_for('books') }}"><span class="material-symbols-outlined text-sm">library_books</span> Books</a>
+        <a class="text-[#8b94ac] hover:text-white transition-colors font-medium text-sm transition-all duration-200 hover:bg-[#1a2333]/50 flex items-center gap-2 px-3 py-2 rounded {% if request.endpoint == 'my_borrows' %}text-[#d2bbff] border-b-2 border-[#d2bbff]{% endif %}" href="{{ url_for('my_borrows') }}"><span class="material-symbols-outlined text-sm">import_export</span> My Borrows</a>
+        <a class="text-[#8b94ac] hover:text-white transition-colors font-medium text-sm transition-all duration-200 hover:bg-[#1a2333]/50 flex items-center gap-2 px-3 py-2 rounded {% if request.endpoint == 'helpdesk' %}text-[#d2bbff] border-b-2 border-[#d2bbff]{% endif %}" href="{{ url_for('helpdesk') }}"><span class="material-symbols-outlined text-sm">help</span> Help</a>
       {% endif %}
+    {% endif %}
+  </div>
+  <div class="flex items-center gap-4">
+    {% if session.user_id %}
+    <div class="relative">
+      <button class="flex items-center gap-2 focus:outline-none" onclick="document.getElementById('profileDropdown').classList.toggle('hidden')">
+        <div class="w-8 h-8 rounded-full overflow-hidden border border-[#4a4455]">
+          {% if current_user and current_user.profile_image_url %}
+            <img alt="User Avatar" class="w-full h-full object-cover" src="{{ current_user.profile_image_url }}">
+          {% else %}
+            <span class="material-symbols-outlined text-white text-2xl pt-1">account_circle</span>
+          {% endif %}
+        </div>
+        <span class="text-white text-sm font-medium">{{ session.name.split()[0] }}</span>
+        <span class="material-symbols-outlined text-[#8b94ac] text-sm">expand_more</span>
+      </button>
+      <div id="profileDropdown" class="hidden absolute right-0 mt-2 w-48 bg-[#101827] rounded-lg shadow-lg border border-[#1f2937] py-1 z-50">
+        {% if session.role != 'admin' %}
+        <a href="{{ url_for('user_profile') }}" class="block px-4 py-2 text-sm text-[#ffffff] hover:bg-[#1a2333]">My Profile</a>
+        {% endif %}
+        <a href="{{ url_for('logout') }}" class="block px-4 py-2 text-sm text-[#ffb4ab] hover:bg-[#1a2333]">Logout</a>
+      </div>
     </div>
+    {% endif %}
   </div>
 </nav>
 
+<!-- Tailwind Mobile Navbar -->
+{% if session.user_id %}
+<nav class="md:hidden fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-4 py-2 bg-[#101827] shadow-[0_-4px_10px_rgba(0,0,0,0.5)] rounded-t-xl border-t border-[#1f2937]/30">
+  {% if session.role == 'admin' %}
+    <a class="flex flex-col items-center justify-center text-[#8b94ac] hover:bg-[#1a2333] rounded-xl p-2 w-16 transition-all duration-200 {% if request.endpoint == 'admin_dashboard' %}text-[#d2bbff] bg-[#7645e0]/20{% endif %}" href="{{ url_for('admin_dashboard') }}">
+      <span class="material-symbols-outlined mb-1 text-xl">dashboard</span>
+      <span class="text-[10px] uppercase font-medium tracking-wider">Dash</span>
+    </a>
+    <a class="flex flex-col items-center justify-center text-[#8b94ac] hover:bg-[#1a2333] rounded-xl p-2 w-16 transition-all duration-200 {% if 'users' in request.endpoint %}text-[#d2bbff] bg-[#7645e0]/20{% endif %}" href="{{ url_for('admin_users') }}">
+      <span class="material-symbols-outlined mb-1 text-xl">group</span>
+      <span class="text-[10px] uppercase font-medium tracking-wider">Users</span>
+    </a>
+    <a class="flex flex-col items-center justify-center text-[#8b94ac] hover:bg-[#1a2333] rounded-xl p-2 w-16 transition-all duration-200 {% if 'books' in request.endpoint %}text-[#d2bbff] bg-[#7645e0]/20{% endif %}" href="{{ url_for('admin_books') }}">
+      <span class="material-symbols-outlined mb-1 text-xl">menu_book</span>
+      <span class="text-[10px] uppercase font-medium tracking-wider">Books</span>
+    </a>
+    <a class="flex flex-col items-center justify-center text-[#8b94ac] hover:bg-[#1a2333] rounded-xl p-2 w-16 transition-all duration-200" onclick="document.getElementById('profileDropdownMobile').classList.toggle('hidden')">
+      <span class="material-symbols-outlined mb-1 text-xl">menu</span>
+      <span class="text-[10px] uppercase font-medium tracking-wider">More</span>
+    </a>
+  {% else %}
+    <a class="flex flex-col items-center justify-center text-[#8b94ac] hover:bg-[#1a2333] rounded-xl p-2 w-16 transition-all duration-200 {% if request.endpoint == 'index' %}text-[#d2bbff] bg-[#7645e0]/20{% endif %}" href="{{ url_for('index') }}">
+      <span class="material-symbols-outlined mb-1 text-xl">home</span>
+      <span class="text-[10px] uppercase font-medium tracking-wider">Home</span>
+    </a>
+    <a class="flex flex-col items-center justify-center text-[#8b94ac] hover:bg-[#1a2333] rounded-xl p-2 w-16 transition-all duration-200 {% if request.endpoint == 'books' %}text-[#d2bbff] bg-[#7645e0]/20{% endif %}" href="{{ url_for('books') }}">
+      <span class="material-symbols-outlined mb-1 text-xl">library_books</span>
+      <span class="text-[10px] uppercase font-medium tracking-wider">Books</span>
+    </a>
+    <a class="flex flex-col items-center justify-center text-[#8b94ac] hover:bg-[#1a2333] rounded-xl p-2 w-16 transition-all duration-200 {% if request.endpoint == 'my_borrows' %}text-[#d2bbff] bg-[#7645e0]/20{% endif %}" href="{{ url_for('my_borrows') }}">
+      <span class="material-symbols-outlined mb-1 text-xl">import_export</span>
+      <span class="text-[10px] uppercase font-medium tracking-wider">Borrows</span>
+    </a>
+    <a class="flex flex-col items-center justify-center text-[#8b94ac] hover:bg-[#1a2333] rounded-xl p-2 w-16 transition-all duration-200" onclick="document.getElementById('profileDropdownMobile').classList.toggle('hidden')">
+      <span class="material-symbols-outlined mb-1 text-xl">person</span>
+      <span class="text-[10px] uppercase font-medium tracking-wider">Menu</span>
+    </a>
+  {% endif %}
+</nav>
+
+<!-- Mobile Menu Overlay -->
+<div id="profileDropdownMobile" class="hidden fixed inset-0 bg-black/80 z-[100] flex flex-col justify-end">
+  <div class="bg-[#101827] rounded-t-2xl p-6 w-full animate-[slideUp_0.3s_ease-out]">
+    <div class="flex justify-between items-center mb-6 border-b border-[#1f2937] pb-4">
+      <h3 class="text-white text-lg font-bold">Menu</h3>
+      <button onclick="document.getElementById('profileDropdownMobile').classList.add('hidden')" class="text-[#8b94ac]"><span class="material-symbols-outlined">close</span></button>
+    </div>
+    <div class="flex flex-col gap-4">
+      {% if session.role == 'admin' %}
+      <a href="{{ url_for('admin_borrows') }}" class="text-white flex items-center gap-3 p-3 rounded-lg hover:bg-[#1a2333]"><span class="material-symbols-outlined">import_export</span> Borrows</a>
+      <a href="{{ url_for('admin_counter_issue') }}" class="text-white flex items-center gap-3 p-3 rounded-lg hover:bg-[#1a2333]"><span class="material-symbols-outlined">point_of_sale</span> Counter</a>
+      <a href="{{ url_for('admin_analytics') }}" class="text-white flex items-center gap-3 p-3 rounded-lg hover:bg-[#1a2333]"><span class="material-symbols-outlined">analytics</span> Analytics</a>
+      <a href="{{ url_for('admin_promote') }}" class="text-white flex items-center gap-3 p-3 rounded-lg hover:bg-[#1a2333]"><span class="material-symbols-outlined">campaign</span> Promote</a>
+      {% else %}
+      <a href="{{ url_for('helpdesk') }}" class="text-white flex items-center gap-3 p-3 rounded-lg hover:bg-[#1a2333]"><span class="material-symbols-outlined">help</span> Help</a>
+      <a href="{{ url_for('user_profile') }}" class="text-white flex items-center gap-3 p-3 rounded-lg hover:bg-[#1a2333]"><span class="material-symbols-outlined">person</span> My Profile</a>
+      {% endif %}
+      <a href="{{ url_for('logout') }}" class="text-[#ffb4ab] flex items-center gap-3 p-3 rounded-lg hover:bg-[#1a2333] mt-4 border-t border-[#1f2937] pt-6"><span class="material-symbols-outlined">logout</span> Logout</a>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+
 <!-- Flash Messages -->
-<div class="flash-container">
+<div class="fixed top-4 right-4 z-[200] flex flex-col gap-2 w-full max-w-sm">
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% for category, message in messages %}
-    <div class="flash flash-{{ category }}">
-      <i class="fa-solid {% if category == 'success' %}fa-circle-check{% elif category == 'danger' %}fa-circle-exclamation{% elif category == 'warning' %}fa-triangle-exclamation{% else %}fa-circle-info{% endif %}"></i>
-      <span>{{ message }}</span>
-      <button onclick="this.parentElement.remove()"><i class="fa-solid fa-xmark"></i></button>
+    <div class="flex items-center justify-between gap-3 px-4 py-3 rounded-xl shadow-lg border
+        {% if category == 'success' %}bg-emerald-500/10 border-emerald-500/20 text-emerald-400
+        {% elif category == 'danger' %}bg-[#93000a]/20 border-[#93000a]/30 text-[#ffb4ab]
+        {% elif category == 'warning' %}bg-yellow-500/10 border-yellow-500/20 text-yellow-400
+        {% else %}bg-[#101827] border-[#1f2937] text-white{% endif %}">
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">
+          {% if category == 'success' %}check_circle{% elif category == 'danger' %}error{% elif category == 'warning' %}warning{% else %}info{% endif %}
+        </span>
+        <span class="text-sm font-medium">{{ message }}</span>
+      </div>
+      <button onclick="this.parentElement.remove()" class="text-current opacity-70 hover:opacity-100 transition-opacity shrink-0">
+        <span class="material-symbols-outlined text-[18px]">close</span>
+      </button>
     </div>
     {% endfor %}
   {% endwith %}
 </div>
 
 <!-- Main Content -->
-<main class="main-content">
+<main class="flex-grow md:pt-24 pb-24 md:pb-8 px-4 md:px-8 py-8 flex flex-col gap-6 max-w-7xl mx-auto w-full">
   {% block content %}{% endblock %}
 </main>
 
-<footer class="glass-footer">
-  <p><i class="fa-solid fa-book-open"></i>  Made by Sabarna Barik</p>
+<footer class="hidden md:flex justify-center items-center py-6 text-[#8b94ac] text-sm gap-2">
+  <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">auto_stories</span>
+  <p>Made by Sabarna Barik</p>
 </footer>
 
 <script src="{{ url_for('static', filename='js/script.js') }}"></script>

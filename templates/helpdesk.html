@@ -1,733 +1,777 @@
-<!--
-Copyright © Sabarna Barik 
-
-This code is open-source for **educational and non-commercial purposes only**.
-
-You may:
-- Read, study, and learn from this code.
-- Modify or experiment with it for personal learning.
-
-You may NOT:
-- Claim this code as your own.
-- Use this code in commercial projects or for profit without written permission.
-- Distribute this code as your own work.
-
-If you use or adapt this code, you **must give credit** to the original author: Sabarna Barik
-For commercial use or special permissions, contact: sabarnabarik@gmail.com
-
-# Copyright © 2026 Sabarna Barik
-# Non-commercial use only. Credit required if used.
-
-License:
-This project is open-source for learning only.
-Commercial use is prohibited.
-Credit is required if you use any part of this code.
--->
-
 {% extends 'base.html' %}
-{% block title %}Helpdesk - MyLibrary{% endblock %}
+{% block title %}Helpdesk | MyLibrary{% endblock %}
+
+{% block extra_head %}
+<style>
+    .glass-panel {
+        background: rgba(24, 32, 47, 0.7);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .chat-glow {
+        box-shadow: 0 0 30px rgba(124, 58, 237, 0.08);
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+        width: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+        background: #4a4455;
+        border-radius: 10px;
+    }
+    .active-topic {
+        background: rgba(124, 58, 237, 0.2) !important;
+        color: #dbe2f8 !important;
+        border-left: 3px solid #7c3aed;
+    }
+    .answer-card {
+        background: rgba(45, 53, 69, 0.5);
+        padding: 12px;
+        border-radius: 8px;
+        margin-top: 8px;
+    }
+    .answer-card ul {
+        list-style-type: disc;
+        padding-left: 20px;
+        margin-top: 8px;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="page-container">
-  <div class="page-header">
-    <h1><i class="fa-solid fa-headset"></i> Smart Helpdesk</h1>
-    <p>Step-by-step help — choose a topic and follow the guide</p>
-  </div>
-
-  <div class="helpdesk-wrapper">
-
-    <!-- ── Left Panel: Topic Tree ── -->
-    <div class="quick-options glass-card">
-      <h3><i class="fa-solid fa-sitemap"></i> Topics</h3>
-      <div class="tree-panel" id="treePanel">
-        <button class="tree-root-btn" onclick="startTopic('borrow')" id="btn-borrow">
-          <i class="fa-solid fa-book"></i> Borrowing
-        </button>
-        <button class="tree-root-btn" onclick="startTopic('return')" id="btn-return">
-          <i class="fa-solid fa-rotate-left"></i> Returning
-        </button>
-        <button class="tree-root-btn" onclick="startTopic('fines')" id="btn-fines">
-          <i class="fa-solid fa-coins"></i> Fines &amp; Dues
-        </button>
-        <button class="tree-root-btn" onclick="startTopic('account')" id="btn-account">
-          <i class="fa-solid fa-user-circle"></i> My Account
-        </button>
-        <button class="tree-root-btn" onclick="startTopic('queue')" id="btn-queue">
-          <i class="fa-solid fa-list-ol"></i> Queue System
-        </button>
-        <button class="tree-root-btn" onclick="startTopic('hours')" id="btn-hours">
-          <i class="fa-regular fa-clock"></i> Hours &amp; Rules
-        </button>
-        <button class="tree-root-btn" onclick="startTopic('card')" id="btn-card">
-          <i class="fa-solid fa-id-card"></i> Library Card
-        </button>
-        <button class="tree-root-btn" onclick="startTopic('contact')" id="btn-contact">
-          <i class="fa-solid fa-envelope"></i> Contact Us
-        </button>
-      </div>
-    </div>
-
-    <!-- ── Right Panel: Chat ── -->
-    <div class="chat-wrapper glass-card">
-
-      <!-- Header -->
-      <div class="chat-header">
-        <div class="chat-avatar"><i class="fa-solid fa-robot"></i></div>
-        <div>
-          <h3>Library Assistant</h3>
-          <p class="text-sm text-muted online"><i class="fa-solid fa-circle"></i> Online &mdash; Guided Mode</p>
-        </div>
-        <button class="chat-nav-btn" onclick="resetAll()" style="margin-left:auto;">
-          <i class="fa-solid fa-arrow-rotate-left"></i> Reset
-        </button>
-      </div>
-
-      <!-- Breadcrumb -->
-      <div class="breadcrumb-trail" id="breadcrumb"></div>
-
-      <!-- Messages -->
-      <div class="chat-messages" id="chatMessages">
-        <div class="msg bot">
-          <div class="msg-bubble">
-            <i class="fa-solid fa-robot"></i>
-            <div>
-              <p>👋 Hello! I'm your <strong>MyLibrary Assistant</strong>.</p>
-              <p style="margin-top:6px;">Choose a <strong>topic</strong> from the left panel, or type a question below,
-                to get step-by-step help.</p>
+<main class="flex-grow pt-10 pb-12 px-container-padding flex gap-gutter" style="height: calc(100vh - 120px);">
+    <!-- Sidebar: FAQ Categories -->
+    <aside class="hidden lg:flex w-80 flex-col gap-stack-md shrink-0">
+        <div class="glass-panel p-6 rounded-xl flex flex-col gap-6 h-full overflow-y-auto custom-scrollbar">
+            <div class="flex flex-col gap-2">
+                <h2 class="font-title-md text-title-md text-primary">Help Categories</h2>
+                <p class="font-body-sm text-body-sm text-on-surface-variant">Choose a topic for guided help</p>
             </div>
-          </div>
+            <div class="flex flex-col gap-2" id="treePanel">
+                <button class="tree-root-btn flex items-center gap-3 p-4 rounded-xl hover:bg-surface-container-high/50 text-on-surface-variant hover:text-on-surface transition-all duration-200 text-left border-l-[3px] border-transparent" onclick="startTopic('borrow')" id="btn-borrow">
+                    <span class="material-symbols-outlined text-primary">menu_book</span>
+                    <span class="font-body-lg text-body-lg">Borrowing</span>
+                </button>
+                <button class="tree-root-btn flex items-center gap-3 p-4 rounded-xl hover:bg-surface-container-high/50 text-on-surface-variant hover:text-on-surface transition-all duration-200 text-left border-l-[3px] border-transparent" onclick="startTopic('return')" id="btn-return">
+                    <span class="material-symbols-outlined text-primary">assignment_return</span>
+                    <span class="font-body-lg text-body-lg">Returning</span>
+                </button>
+                <button class="tree-root-btn flex items-center gap-3 p-4 rounded-xl hover:bg-surface-container-high/50 text-on-surface-variant hover:text-on-surface transition-all duration-200 text-left border-l-[3px] border-transparent" onclick="startTopic('fines')" id="btn-fines">
+                    <span class="material-symbols-outlined text-primary">payments</span>
+                    <span class="font-body-lg text-body-lg">Fines & Dues</span>
+                </button>
+                <button class="tree-root-btn flex items-center gap-3 p-4 rounded-xl hover:bg-surface-container-high/50 text-on-surface-variant hover:text-on-surface transition-all duration-200 text-left border-l-[3px] border-transparent" onclick="startTopic('account')" id="btn-account">
+                    <span class="material-symbols-outlined text-primary">account_circle</span>
+                    <span class="font-body-lg text-body-lg">My Account</span>
+                </button>
+                <button class="tree-root-btn flex items-center gap-3 p-4 rounded-xl hover:bg-surface-container-high/50 text-on-surface-variant hover:text-on-surface transition-all duration-200 text-left border-l-[3px] border-transparent" onclick="startTopic('queue')" id="btn-queue">
+                    <span class="material-symbols-outlined text-primary">list_alt</span>
+                    <span class="font-body-lg text-body-lg">Queue System</span>
+                </button>
+                <button class="tree-root-btn flex items-center gap-3 p-4 rounded-xl hover:bg-surface-container-high/50 text-on-surface-variant hover:text-on-surface transition-all duration-200 text-left border-l-[3px] border-transparent" onclick="startTopic('hours')" id="btn-hours">
+                    <span class="material-symbols-outlined text-primary">schedule</span>
+                    <span class="font-body-lg text-body-lg">Hours & Rules</span>
+                </button>
+                <button class="tree-root-btn flex items-center gap-3 p-4 rounded-xl hover:bg-surface-container-high/50 text-on-surface-variant hover:text-on-surface transition-all duration-200 text-left border-l-[3px] border-transparent" onclick="startTopic('card')" id="btn-card">
+                    <span class="material-symbols-outlined text-primary">badge</span>
+                    <span class="font-body-lg text-body-lg">Library Card</span>
+                </button>
+                <button class="tree-root-btn flex items-center gap-3 p-4 rounded-xl hover:bg-surface-container-high/50 text-on-surface-variant hover:text-on-surface transition-all duration-200 text-left border-l-[3px] border-transparent" onclick="startTopic('contact')" id="btn-contact">
+                    <span class="material-symbols-outlined text-primary">mail</span>
+                    <span class="font-body-lg text-body-lg">Contact Us</span>
+                </button>
+            </div>
+            
+            <div class="mt-auto border-t border-outline-variant/30 pt-6">
+                <div class="bg-primary-container/10 p-4 rounded-xl border border-primary-container/20">
+                    <p class="font-body-sm text-body-sm text-primary mb-2">Still need help?</p>
+                    <p class="font-label-muted text-label-muted text-on-surface-variant mb-4">Direct human support is available Mon-Sat, 9am - 5pm.</p>
+                </div>
+            </div>
         </div>
-      </div>
+    </aside>
 
-      <!-- Typing indicator -->
-      <div class="chat-typing" id="typingIndicator" style="display:none;">
-        <div class="msg-bubble typing">
-          <i class="fa-solid fa-robot"></i>
-          <span><span class="dot"></span><span class="dot"></span><span class="dot"></span></span>
+    <!-- Main Chat Window -->
+    <section class="flex-grow flex flex-col glass-panel rounded-xl overflow-hidden chat-glow">
+        <!-- Chat Header -->
+        <div class="px-6 py-4 bg-surface-container-highest/30 border-b border-outline-variant/20 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <div class="w-10 h-10 rounded-full bg-primary-container flex items-center justify-center">
+                    <span class="material-symbols-outlined text-on-primary-container" style="font-variation-settings: 'FILL' 1;">smart_toy</span>
+                </div>
+                <div>
+                    <h3 class="font-title-md text-title-md text-on-surface">Library Assistant</h3>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+                        <span class="font-label-muted text-label-muted text-on-surface-variant">Online - Guided Mode</span>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="resetAll()" class="px-3 py-1.5 rounded-lg border border-outline-variant text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors flex items-center gap-1 text-sm">
+                    <span class="material-symbols-outlined text-[18px]">refresh</span> Reset
+                </button>
+            </div>
         </div>
-      </div>
+        
+        <!-- Breadcrumb -->
+        <div class="px-6 py-2 bg-[#060e1d] border-b border-outline-variant/20 text-sm flex gap-2 overflow-x-auto text-on-surface-variant font-label-muted" id="breadcrumb"></div>
 
-      <!-- Text Input -->
-      <div class="chat-input">
-        <input type="text" id="chatInput" placeholder="Or type your question here…"
-          onkeydown="if(event.key==='Enter') handleTextInput()">
-        <button onclick="handleTextInput()" class="chat-send"><i class="fa-solid fa-paper-plane"></i></button>
-      </div>
+        <!-- Chat History -->
+        <div class="flex-grow p-6 overflow-y-auto flex flex-col gap-6 custom-scrollbar" id="chatMessages">
+            <div class="flex gap-4 max-w-[90%]">
+                <div class="w-8 h-8 rounded-full bg-surface-container-highest flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-xs text-primary">smart_toy</span>
+                </div>
+                <div class="flex flex-col gap-1">
+                    <div class="bg-surface-container p-4 rounded-r-xl rounded-bl-xl border border-outline-variant/30">
+                        <p class="font-body-lg text-body-lg text-on-surface">👋 Hello! I'm your <strong>MyLibrary Assistant</strong>.</p>
+                        <p class="font-body-lg text-body-lg text-on-surface mt-2">Choose a topic from the left panel, or type a question below to get step-by-step help.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Typing Indicator -->
+        <div class="px-6 pb-2" id="typingIndicator" style="display:none;">
+            <div class="flex gap-4 max-w-[80%]">
+                <div class="w-8 h-8 rounded-full bg-surface-container-highest flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-xs text-primary">smart_toy</span>
+                </div>
+                <div class="bg-surface-container p-3 rounded-r-xl rounded-bl-xl flex items-center gap-1 border border-outline-variant/30">
+                    <span class="w-2 h-2 rounded-full bg-primary animate-bounce"></span>
+                    <span class="w-2 h-2 rounded-full bg-primary animate-bounce" style="animation-delay: 0.2s"></span>
+                    <span class="w-2 h-2 rounded-full bg-primary animate-bounce" style="animation-delay: 0.4s"></span>
+                </div>
+            </div>
+        </div>
 
-    </div>
-  </div>
-</div>
+        <!-- Chat Input -->
+        <div class="p-6 bg-surface-container-highest/20 border-t border-outline-variant/20">
+            <div class="relative flex items-center">
+                <input id="chatInput" class="w-full bg-[#060e1d] border border-outline-variant/50 rounded-xl py-4 px-4 pr-16 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all font-body-lg text-body-lg text-on-surface" placeholder="Type your question here..." type="text" onkeydown="if(event.key==='Enter') handleTextInput()"/>
+                <div class="absolute right-2 flex items-center">
+                    <button onclick="handleTextInput()" class="bg-primary text-on-primary p-2.5 rounded-lg flex items-center justify-center hover:scale-105 transition-transform chat-glow">
+                        <span class="material-symbols-outlined">send</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+{% endblock %}
 
+{% block extra_js %}
 <script>
-  /* ═══════════════════════════════════════════════════════════
-     DECISION TREE DATA
-     Each node: { text, choices[], answer }
-     choices[]: { label, icon, next (node key) }
-     answer: string/HTML rendered in an answer-card (leaf node)
-  ═══════════════════════════════════════════════════════════ */
-  const TREE = {
+    /* ═══════════════════════════════════════════════════════════
+       DECISION TREE DATA
+    ═══════════════════════════════════════════════════════════ */
+    const TREE = {
+        borrow: {
+            text: "I'll help you with <strong>Borrowing</strong>. What would you like to know?",
+            icon: 'menu_book',
+            choices: [
+                { label: 'How to borrow a book', icon: 'help', next: 'borrow_how' },
+                { label: 'How many books can I borrow?', icon: 'layers', next: 'borrow_limit' },
+                { label: 'Borrow period / due date', icon: 'calendar_month', next: 'borrow_period' },
+                { label: 'Book not available (queued)', icon: 'hourglass_empty', next: 'borrow_queue' }
+            ]
+        },
+        borrow_how: {
+            text: "Here's how to borrow a book:",
+            answer: `
+                <ul>
+                    <li>1️⃣ Browse or search for a book on the <strong>Books</strong> page.</li>
+                    <li>2️⃣ Click <strong>"Borrow"</strong> on the book detail page.</li>
+                    <li>3️⃣ A <strong>QR code</strong> is generated — show it at the library counter.</li>
+                    <li>4️⃣ Staff scans the QR to issue the book to your account.</li>
+                </ul>`,
+            choices: [
+                { label: 'What is the borrow limit?', icon: 'layers', next: 'borrow_limit' },
+                { label: 'How long can I keep a book?', icon: 'calendar_month', next: 'borrow_period' }
+            ]
+        },
+        borrow_limit: {
+            text: "About borrow limits:",
+            answer: `
+                <ul>
+                    <li>Students may borrow up to <strong>3 books</strong> at a time.</li>
+                    <li>Faculty members may borrow up to <strong>5 books</strong> at a time.</li>
+                    <li>This limit resets once you return a book.</li>
+                </ul>`,
+            choices: [
+                { label: 'How long can I keep the book?', icon: 'calendar_month', next: 'borrow_period' },
+                { label: 'Back to Borrowing menu', icon: 'arrow_back', next: 'borrow' }
+            ]
+        },
+        borrow_period: {
+            text: "Borrow period details:",
+            answer: `
+                <ul>
+                    <li>Standard borrow period: <strong>14 days</strong>.</li>
+                    <li>You will receive an <strong>email reminder</strong> 2 days before due date.</li>
+                    <li>After due date, a fine of <strong>₹2 per day</strong> is charged.</li>
+                    <li>Renewals are not currently supported — please return and re-borrow.</li>
+                </ul>`,
+            choices: [
+                { label: 'What are the late fines?', icon: 'payments', next: 'fines_late' },
+                { label: 'Back to Borrowing menu', icon: 'arrow_back', next: 'borrow' }
+            ]
+        },
+        borrow_queue: {
+            text: "About the queue system when a book is unavailable:",
+            answer: `
+                <ul>
+                    <li>Click <strong>"Join Queue"</strong> on any unavailable book.</li>
+                    <li>You'll be added to an automatic <strong>waiting list</strong>.</li>
+                    <li>When the book is returned, the <strong>next person</strong> in queue gets notified.</li>
+                    <li>You then have <strong>48 hours</strong> to collect the book.</li>
+                </ul>`,
+            choices: [
+                { label: 'More about Queue System', icon: 'list_alt', next: 'queue' },
+                { label: 'Back to Borrowing menu', icon: 'arrow_back', next: 'borrow' }
+            ]
+        },
 
-    /* ── BORROW ── */
-    borrow: {
-      text: "I'll help you with <strong>Borrowing</strong>. What would you like to know?",
-      icon: 'fa-book',
-      choices: [
-        { label: 'How to borrow a book', icon: 'fa-circle-question', next: 'borrow_how' },
-        { label: 'How many books can I borrow?', icon: 'fa-layer-group', next: 'borrow_limit' },
-        { label: 'Borrow period / due date', icon: 'fa-calendar', next: 'borrow_period' },
-        { label: 'Book not available (queued)', icon: 'fa-hourglass-half', next: 'borrow_queue' },
-      ]
-    },
-    borrow_how: {
-      text: "Here's how to borrow a book:",
-      answer: `
-      <ul>
-        <li>1️⃣ Browse or search for a book on the <strong>Books</strong> page.</li>
-        <li>2️⃣ Click <strong>"Borrow"</strong> on the book detail page.</li>
-        <li>3️⃣ A <strong>QR code</strong> is generated — show it at the library counter.</li>
-        <li>4️⃣ Staff scans the QR to issue the book to your account.</li>
-      </ul>`,
-      choices: [
-        { label: 'What is the borrow limit?', icon: 'fa-layer-group', next: 'borrow_limit' },
-        { label: 'How long can I keep a book?', icon: 'fa-calendar', next: 'borrow_period' },
-      ]
-    },
-    borrow_limit: {
-      text: "About borrow limits:",
-      answer: `
-      <ul>
-        <li>Students may borrow up to <strong>3 books</strong> at a time.</li>
-        <li>Faculty members may borrow up to <strong>5 books</strong> at a time.</li>
-        <li>This limit resets once you return a book.</li>
-      </ul>`,
-      choices: [
-        { label: 'How long can I keep the book?', icon: 'fa-calendar', next: 'borrow_period' },
-        { label: 'Back to Borrowing menu', icon: 'fa-arrow-left', next: 'borrow' },
-      ]
-    },
-    borrow_period: {
-      text: "Borrow period details:",
-      answer: `
-      <ul>
-        <li>Standard borrow period: <strong>14 days</strong>.</li>
-        <li>You will receive an <strong>email reminder</strong> 2 days before due date.</li>
-        <li>After due date, a fine of <strong>₹2 per day</strong> is charged.</li>
-        <li>Renewals are not currently supported — please return and re-borrow.</li>
-      </ul>`,
-      choices: [
-        { label: 'What are the late fines?', icon: 'fa-coins', next: 'fines_late' },
-        { label: 'Back to Borrowing menu', icon: 'fa-arrow-left', next: 'borrow' },
-      ]
-    },
-    borrow_queue: {
-      text: "About the queue system when a book is unavailable:",
-      answer: `
-      <ul>
-        <li>Click <strong>"Join Queue"</strong> on any unavailable book.</li>
-        <li>You'll be added to an automatic <strong>waiting list</strong>.</li>
-        <li>When the book is returned, the <strong>next person</strong> in queue gets notified.</li>
-        <li>You then have <strong>48 hours</strong> to collect the book.</li>
-      </ul>`,
-      choices: [
-        { label: 'More about Queue System', icon: 'fa-list-ol', next: 'queue' },
-        { label: 'Back to Borrowing menu', icon: 'fa-arrow-left', next: 'borrow' },
-      ]
-    },
+        /* ── RETURN ── */
+        return: {
+            text: "I'll help you with <strong>Returning</strong> a book. What do you need?",
+            icon: 'assignment_return',
+            choices: [
+                { label: 'How to return a book', icon: 'help', next: 'return_how' },
+                { label: 'What if I return it late?', icon: 'warning', next: 'fines_late' },
+                { label: 'Lost or damaged book', icon: 'report_problem', next: 'return_lost' }
+            ]
+        },
+        return_how: {
+            text: "How to return a book step-by-step:",
+            answer: `
+                <ul>
+                    <li>1️⃣ Go to <strong>My Borrows</strong> in the navigation menu.</li>
+                    <li>2️⃣ Find the book you wish to return and click <strong>"Return"</strong>.</li>
+                    <li>3️⃣ A <strong>QR code</strong> will be generated.</li>
+                    <li>4️⃣ Bring the physical book and show the QR at the <strong>library counter</strong>.</li>
+                    <li>5️⃣ Staff scans the QR — your account is updated automatically.</li>
+                </ul>`,
+            choices: [
+                { label: 'What if I return late?', icon: 'warning', next: 'fines_late' },
+                { label: 'I lost the book', icon: 'report_problem', next: 'return_lost' }
+            ]
+        },
+        return_lost: {
+            text: "Lost or damaged book policy:",
+            answer: `
+                <ul>
+                    <li>Report immediately to library staff or email <strong>library@mylibrary.edu</strong>.</li>
+                    <li>You will be charged the <strong>replacement cost</strong> of the book.</li>
+                    <li>Damaged books are assessed individually by the librarian.</li>
+                    <li>Until resolved, borrowing privileges may be <strong>suspended</strong>.</li>
+                </ul>`,
+            choices: [
+                { label: 'Contact Us for help', icon: 'mail', next: 'contact' },
+                { label: 'Back to Return menu', icon: 'arrow_back', next: 'return' }
+            ]
+        },
 
-    /* ── RETURN ── */
-    return: {
-      text: "I'll help you with <strong>Returning</strong> a book. What do you need?",
-      icon: 'fa-rotate-left',
-      choices: [
-        { label: 'How to return a book', icon: 'fa-circle-question', next: 'return_how' },
-        { label: 'What if I return it late?', icon: 'fa-triangle-exclamation', next: 'fines_late' },
-        { label: 'Lost or damaged book', icon: 'fa-book-skull', next: 'return_lost' },
-      ]
-    },
-    return_how: {
-      text: "How to return a book step-by-step:",
-      answer: `
-      <ul>
-        <li>1️⃣ Go to <strong>My Borrows</strong> in the navigation menu.</li>
-        <li>2️⃣ Find the book you wish to return and click <strong>"Return"</strong>.</li>
-        <li>3️⃣ A <strong>QR code</strong> will be generated.</li>
-        <li>4️⃣ Bring the physical book and show the QR at the <strong>library counter</strong>.</li>
-        <li>5️⃣ Staff scans the QR — your account is updated automatically.</li>
-      </ul>`,
-      choices: [
-        { label: 'What if I return late?', icon: 'fa-triangle-exclamation', next: 'fines_late' },
-        { label: 'I lost the book', icon: 'fa-book-skull', next: 'return_lost' },
-      ]
-    },
-    return_lost: {
-      text: "Lost or damaged book policy:",
-      answer: `
-      <ul>
-        <li>Report immediately to library staff or email <strong>library@mylibrary.edu</strong>.</li>
-        <li>You will be charged the <strong>replacement cost</strong> of the book.</li>
-        <li>Damaged books are assessed individually by the librarian.</li>
-        <li>Until resolved, borrowing privileges may be <strong>suspended</strong>.</li>
-      </ul>`,
-      choices: [
-        { label: 'Contact Us for help', icon: 'fa-envelope', next: 'contact' },
-        { label: 'Back to Return menu', icon: 'fa-arrow-left', next: 'return' },
-      ]
-    },
+        /* ── FINES ── */
+        fines: {
+            text: "Let me help with <strong>Fines &amp; Dues</strong>. What would you like to know?",
+            icon: 'payments',
+            choices: [
+                { label: 'Late return fine', icon: 'schedule', next: 'fines_late' },
+                { label: 'How to pay fines', icon: 'credit_card', next: 'fines_pay' },
+                { label: 'Fine waiver / appeal', icon: 'volunteer_activism', next: 'fines_waiver' },
+                { label: 'Check my dues', icon: 'search', next: 'fines_check' }
+            ]
+        },
+        fines_late: {
+            text: "Late return fine policy:",
+            answer: `
+                <ul>
+                    <li>Fine rate: <strong>₹2 per day</strong> after the due date.</li>
+                    <li>Fines are calculated automatically starting midnight on the due date.</li>
+                    <li>Maximum fine cap: <strong>₹100 per book</strong>.</li>
+                    <li>You <strong>cannot borrow new books</strong> while fines are outstanding.</li>
+                </ul>`,
+            choices: [
+                { label: 'How do I pay fines?', icon: 'credit_card', next: 'fines_pay' },
+                { label: 'Can I get a waiver?', icon: 'volunteer_activism', next: 'fines_waiver' }
+            ]
+        },
+        fines_pay: {
+            text: "How to pay fines:",
+            answer: `
+                <ul>
+                    <li>Visit the library counter with your <strong>Library Card QR</strong>.</li>
+                    <li>Staff will confirm the outstanding amount and accept <strong>cash or UPI</strong> payment.</li>
+                    <li>After payment, your borrowing privileges are restored immediately.</li>
+                    <li>A receipt will be emailed to your registered email address.</li>
+                </ul>`,
+            choices: [
+                { label: 'Can fines be waived?', icon: 'volunteer_activism', next: 'fines_waiver' },
+                { label: 'Back to Fines menu', icon: 'arrow_back', next: 'fines' }
+            ]
+        },
+        fines_waiver: {
+            text: "Fine waiver / appeal process:",
+            answer: `
+                <ul>
+                    <li>Waivers are granted at the <strong>librarian's discretion</strong>.</li>
+                    <li>Valid reasons: medical emergency, system error, or natural calamity.</li>
+                    <li>Submit a written request to <strong>library@mylibrary.edu</strong> with supporting documents.</li>
+                    <li>Decision is usually communicated within <strong>3 working days</strong>.</li>
+                </ul>`,
+            choices: [
+                { label: 'Contact Us', icon: 'mail', next: 'contact' },
+                { label: 'Back to Fines menu', icon: 'arrow_back', next: 'fines' }
+            ]
+        },
+        fines_check: {
+            text: "How to check your dues:",
+            answer: `
+                <ul>
+                    <li>Go to <strong>My Borrows</strong> — each overdue book shows the accrued fine.</li>
+                    <li>Your <strong>Library Card</strong> page also shows total outstanding dues.</li>
+                    <li>Fines update at midnight automatically.</li>
+                </ul>`,
+            choices: [
+                { label: 'How do I pay?', icon: 'credit_card', next: 'fines_pay' },
+                { label: 'Back to Fines menu', icon: 'arrow_back', next: 'fines' }
+            ]
+        },
 
-    /* ── FINES ── */
-    fines: {
-      text: "Let me help with <strong>Fines &amp; Dues</strong>. What would you like to know?",
-      icon: 'fa-coins',
-      choices: [
-        { label: 'Late return fine', icon: 'fa-clock', next: 'fines_late' },
-        { label: 'How to pay fines', icon: 'fa-credit-card', next: 'fines_pay' },
-        { label: 'Fine waiver / appeal', icon: 'fa-hand-holding-heart', next: 'fines_waiver' },
-        { label: 'Check my dues', icon: 'fa-magnifying-glass', next: 'fines_check' },
-      ]
-    },
-    fines_late: {
-      text: "Late return fine policy:",
-      answer: `
-      <ul>
-        <li>Fine rate: <strong>₹2 per day</strong> after the due date.</li>
-        <li>Fines are calculated automatically starting midnight on the due date.</li>
-        <li>Maximum fine cap: <strong>₹100 per book</strong>.</li>
-        <li>You <strong>cannot borrow new books</strong> while fines are outstanding.</li>
-      </ul>`,
-      choices: [
-        { label: 'How do I pay fines?', icon: 'fa-credit-card', next: 'fines_pay' },
-        { label: 'Can I get a waiver?', icon: 'fa-hand-holding-heart', next: 'fines_waiver' },
-      ]
-    },
-    fines_pay: {
-      text: "How to pay fines:",
-      answer: `
-      <ul>
-        <li>Visit the library counter with your <strong>Library Card QR</strong>.</li>
-        <li>Staff will confirm the outstanding amount and accept <strong>cash or UPI</strong> payment.</li>
-        <li>After payment, your borrowing privileges are restored immediately.</li>
-        <li>A receipt will be emailed to your registered email address.</li>
-      </ul>`,
-      choices: [
-        { label: 'Can fines be waived?', icon: 'fa-hand-holding-heart', next: 'fines_waiver' },
-        { label: 'Back to Fines menu', icon: 'fa-arrow-left', next: 'fines' },
-      ]
-    },
-    fines_waiver: {
-      text: "Fine waiver / appeal process:",
-      answer: `
-      <ul>
-        <li>Waivers are granted at the <strong>librarian's discretion</strong>.</li>
-        <li>Valid reasons: medical emergency, system error, or natural calamity.</li>
-        <li>Submit a written request to <strong>library@mylibrary.edu</strong> with supporting documents.</li>
-        <li>Decision is usually communicated within <strong>3 working days</strong>.</li>
-      </ul>`,
-      choices: [
-        { label: 'Contact Us', icon: 'fa-envelope', next: 'contact' },
-        { label: 'Back to Fines menu', icon: 'fa-arrow-left', next: 'fines' },
-      ]
-    },
-    fines_check: {
-      text: "How to check your dues:",
-      answer: `
-      <ul>
-        <li>Go to <strong>My Borrows</strong> — each overdue book shows the accrued fine.</li>
-        <li>Your <strong>Library Card</strong> page also shows total outstanding dues.</li>
-        <li>Fines update at midnight automatically.</li>
-      </ul>`,
-      choices: [
-        { label: 'How do I pay?', icon: 'fa-credit-card', next: 'fines_pay' },
-        { label: 'Back to Fines menu', icon: 'fa-arrow-left', next: 'fines' },
-      ]
-    },
+        /* ── ACCOUNT ── */
+        account: {
+            text: "I can help with your <strong>Account</strong>. What do you need?",
+            icon: 'account_circle',
+            choices: [
+                { label: 'Reset my password', icon: 'lock', next: 'account_pwd' },
+                { label: 'Update profile / photo', icon: 'edit', next: 'account_profile' },
+                { label: 'Account not approved yet', icon: 'hourglass_empty', next: 'account_pending' },
+                { label: 'Delete my account', icon: 'delete', next: 'account_delete' }
+            ]
+        },
+        account_pwd: {
+            text: "How to reset your password:",
+            answer: `
+                <ul>
+                    <li>Click <strong>"Forgot Password?"</strong> on the login page.</li>
+                    <li>Enter your registered email address.</li>
+                    <li>Check your inbox for an <strong>OTP</strong>.</li>
+                    <li>Enter the OTP and set a <strong>new password</strong>.</li>
+                    <li>If you don't receive an email, check spam or contact the library.</li>
+                </ul>`,
+            choices: [
+                { label: 'Contact Us for help', icon: 'mail', next: 'contact' },
+                { label: 'Back to Account menu', icon: 'arrow_back', next: 'account' }
+            ]
+        },
+        account_profile: {
+            text: "How to update your profile:",
+            answer: `
+                <ul>
+                    <li>Go to your <strong>Library Card</strong> page.</li>
+                    <li>Click <strong>"Edit Profile"</strong> to update your name, department, or photo.</li>
+                    <li>Profile photo can be uploaded (max 2 MB, JPG/PNG).</li>
+                    <li>Changes are saved immediately upon submission.</li>
+                </ul>`,
+            choices: [
+                { label: 'Back to Account menu', icon: 'arrow_back', next: 'account' }
+            ]
+        },
+        account_pending: {
+            text: "Account pending approval:",
+            answer: `
+                <ul>
+                    <li>After registration, an admin must <strong>approve</strong> your account.</li>
+                    <li>This usually takes <strong>1–2 working days</strong>.</li>
+                    <li>You will receive an email once approved.</li>
+                    <li>If waiting more than 2 days, contact the library with your registered email.</li>
+                </ul>`,
+            choices: [
+                { label: 'Contact Us', icon: 'mail', next: 'contact' },
+                { label: 'Back to Account menu', icon: 'arrow_back', next: 'account' }
+            ]
+        },
+        account_delete: {
+            text: "Account deletion process:",
+            answer: `
+                <ul>
+                    <li>Account deletion is handled by the library admin.</li>
+                    <li>Email a request to <strong>library@mylibrary.edu</strong> from your registered email.</li>
+                    <li>All borrowed books must be returned and fines cleared before deletion.</li>
+                    <li>Processing takes up to <strong>5 working days</strong>.</li>
+                </ul>`,
+            choices: [
+                { label: 'Contact Us', icon: 'mail', next: 'contact' },
+                { label: 'Back to Account menu', icon: 'arrow_back', next: 'account' }
+            ]
+        },
 
-    /* ── ACCOUNT ── */
-    account: {
-      text: "I can help with your <strong>Account</strong>. What do you need?",
-      icon: 'fa-user-circle',
-      choices: [
-        { label: 'Reset my password', icon: 'fa-lock', next: 'account_pwd' },
-        { label: 'Update profile / photo', icon: 'fa-pen-to-square', next: 'account_profile' },
-        { label: 'Account not approved yet', icon: 'fa-hourglass-half', next: 'account_pending' },
-        { label: 'Delete my account', icon: 'fa-trash', next: 'account_delete' },
-      ]
-    },
-    account_pwd: {
-      text: "How to reset your password:",
-      answer: `
-      <ul>
-        <li>Click <strong>"Forgot Password?"</strong> on the login page.</li>
-        <li>Enter your registered email address.</li>
-        <li>Check your inbox for an <strong>OTP</strong>.</li>
-        <li>Enter the OTP and set a <strong>new password</strong>.</li>
-        <li>If you don't receive an email, check spam or contact the library.</li>
-      </ul>`,
-      choices: [
-        { label: 'Contact Us for help', icon: 'fa-envelope', next: 'contact' },
-        { label: 'Back to Account menu', icon: 'fa-arrow-left', next: 'account' },
-      ]
-    },
-    account_profile: {
-      text: "How to update your profile:",
-      answer: `
-      <ul>
-        <li>Go to your <strong>Library Card</strong> page.</li>
-        <li>Click <strong>"Edit Profile"</strong> to update your name, department, or photo.</li>
-        <li>Profile photo can be uploaded (max 2 MB, JPG/PNG).</li>
-        <li>Changes are saved immediately upon submission.</li>
-      </ul>`,
-      choices: [
-        { label: 'Back to Account menu', icon: 'fa-arrow-left', next: 'account' },
-      ]
-    },
-    account_pending: {
-      text: "Account pending approval:",
-      answer: `
-      <ul>
-        <li>After registration, an admin must <strong>approve</strong> your account.</li>
-        <li>This usually takes <strong>1–2 working days</strong>.</li>
-        <li>You will receive an email once approved.</li>
-        <li>If waiting more than 2 days, contact the library with your registered email.</li>
-      </ul>`,
-      choices: [
-        { label: 'Contact Us', icon: 'fa-envelope', next: 'contact' },
-        { label: 'Back to Account menu', icon: 'fa-arrow-left', next: 'account' },
-      ]
-    },
-    account_delete: {
-      text: "Account deletion process:",
-      answer: `
-      <ul>
-        <li>Account deletion is handled by the library admin.</li>
-        <li>Email a request to <strong>library@mylibrary.edu</strong> from your registered email.</li>
-        <li>All borrowed books must be returned and fines cleared before deletion.</li>
-        <li>Processing takes up to <strong>5 working days</strong>.</li>
-      </ul>`,
-      choices: [
-        { label: 'Contact Us', icon: 'fa-envelope', next: 'contact' },
-        { label: 'Back to Account menu', icon: 'fa-arrow-left', next: 'account' },
-      ]
-    },
+        /* ── QUEUE ── */
+        queue: {
+            text: "All about the <strong>Queue System</strong>. What would you like to know?",
+            icon: 'list_alt',
+            choices: [
+                { label: 'How does the queue work?', icon: 'help', next: 'queue_how' },
+                { label: 'My queue position', icon: 'leaderboard', next: 'queue_pos' },
+                { label: 'Cancel my queue request', icon: 'cancel', next: 'queue_cancel' }
+            ]
+        },
+        queue_how: {
+            text: "How the queue system works:",
+            answer: `
+                <ul>
+                    <li>When a book is unavailable, click <strong>"Join Queue"</strong>.</li>
+                    <li>Requests are processed in <strong>first-come, first-served</strong> order.</li>
+                    <li>When the book becomes available, the <strong>first person</strong> in queue is notified by email.</li>
+                    <li>You have <strong>48 hours</strong> to collect; after that, your slot passes to the next person.</li>
+                </ul>`,
+            choices: [
+                { label: 'Check my queue position', icon: 'leaderboard', next: 'queue_pos' },
+                { label: 'Cancel my queue request', icon: 'cancel', next: 'queue_cancel' }
+            ]
+        },
+        queue_pos: {
+            text: "How to check your queue position:",
+            answer: `
+                <ul>
+                    <li>Go to <strong>My Borrows</strong> page.</li>
+                    <li>Switch to the <strong>"In Queue"</strong> tab.</li>
+                    <li>Your current position number is displayed for each queued book.</li>
+                </ul>`,
+            choices: [
+                { label: 'Cancel a queue request', icon: 'cancel', next: 'queue_cancel' },
+                { label: 'Back to Queue menu', icon: 'arrow_back', next: 'queue' }
+            ]
+        },
+        queue_cancel: {
+            text: "How to cancel a queue request:",
+            answer: `
+                <ul>
+                    <li>Go to <strong>My Borrows → In Queue</strong> tab.</li>
+                    <li>Click <strong>"Cancel Queue"</strong> next to the book.</li>
+                    <li>Your spot is removed and the list shifts up for everyone behind you.</li>
+                    <li>You can re-join the queue anytime for the same book.</li>
+                </ul>`,
+            choices: [
+                { label: 'Back to Queue menu', icon: 'arrow_back', next: 'queue' }
+            ]
+        },
 
-    /* ── QUEUE ── */
-    queue: {
-      text: "All about the <strong>Queue System</strong>. What would you like to know?",
-      icon: 'fa-list-ol',
-      choices: [
-        { label: 'How does the queue work?', icon: 'fa-circle-question', next: 'queue_how' },
-        { label: 'My queue position', icon: 'fa-ranking-star', next: 'queue_pos' },
-        { label: 'Cancel my queue request', icon: 'fa-xmark-circle', next: 'queue_cancel' },
-      ]
-    },
-    queue_how: {
-      text: "How the queue system works:",
-      answer: `
-      <ul>
-        <li>When a book is unavailable, click <strong>"Join Queue"</strong>.</li>
-        <li>Requests are processed in <strong>first-come, first-served</strong> order.</li>
-        <li>When the book becomes available, the <strong>first person</strong> in queue is notified by email.</li>
-        <li>You have <strong>48 hours</strong> to collect; after that, your slot passes to the next person.</li>
-      </ul>`,
-      choices: [
-        { label: 'Check my queue position', icon: 'fa-ranking-star', next: 'queue_pos' },
-        { label: 'Cancel my queue request', icon: 'fa-xmark-circle', next: 'queue_cancel' },
-      ]
-    },
-    queue_pos: {
-      text: "How to check your queue position:",
-      answer: `
-      <ul>
-        <li>Go to <strong>My Borrows</strong> page.</li>
-        <li>Switch to the <strong>"In Queue"</strong> tab.</li>
-        <li>Your current position number is displayed for each queued book.</li>
-      </ul>`,
-      choices: [
-        { label: 'Cancel a queue request', icon: 'fa-xmark-circle', next: 'queue_cancel' },
-        { label: 'Back to Queue menu', icon: 'fa-arrow-left', next: 'queue' },
-      ]
-    },
-    queue_cancel: {
-      text: "How to cancel a queue request:",
-      answer: `
-      <ul>
-        <li>Go to <strong>My Borrows → In Queue</strong> tab.</li>
-        <li>Click <strong>"Cancel Queue"</strong> next to the book.</li>
-        <li>Your spot is removed and the list shifts up for everyone behind you.</li>
-        <li>You can re-join the queue anytime for the same book.</li>
-      </ul>`,
-      choices: [
-        { label: 'Back to Queue menu', icon: 'fa-arrow-left', next: 'queue' },
-      ]
-    },
+        /* ── HOURS & RULES ── */
+        hours: {
+            text: "Information about <strong>Library Hours &amp; Rules</strong>:",
+            icon: 'schedule',
+            choices: [
+                { label: 'Opening hours', icon: 'schedule', next: 'hours_open' },
+                { label: 'Library rules', icon: 'gavel', next: 'hours_rules' },
+                { label: 'Holidays / closures', icon: 'event_busy', next: 'hours_holidays' }
+            ]
+        },
+        hours_open: {
+            text: "Library opening hours:",
+            answer: `
+                <ul>
+                    <li>🕗 <strong>Monday – Friday:</strong> 8:00 AM – 8:00 PM</li>
+                    <li>🕗 <strong>Saturday:</strong> 9:00 AM – 5:00 PM</li>
+                    <li>🔴 <strong>Sunday &amp; Public Holidays:</strong> Closed</li>
+                    <li>Online borrowing/queuing is available <strong>24/7</strong> via this portal.</li>
+                </ul>`,
+            choices: [
+                { label: 'Library rules', icon: 'gavel', next: 'hours_rules' },
+                { label: 'Holiday schedule', icon: 'event_busy', next: 'hours_holidays' }
+            ]
+        },
+        hours_rules: {
+            text: "General library rules:",
+            answer: `
+                <ul>
+                    <li>📵 Maintain <strong>silence</strong> in reading areas.</li>
+                    <li>🍔 No food or drinks inside the library.</li>
+                    <li>🪪 Always carry your <strong>Library Card</strong> when visiting.</li>
+                    <li>📚 Handle books with care — do not write in or fold pages.</li>
+                    <li>🔁 Return books on time to avoid fines.</li>
+                    <li>📱 Phones must be on <strong>silent mode</strong>.</li>
+                </ul>`,
+            choices: [
+                { label: 'Opening hours', icon: 'schedule', next: 'hours_open' },
+                { label: 'Holiday schedule', icon: 'event_busy', next: 'hours_holidays' }
+            ]
+        },
+        hours_holidays: {
+            text: "Holiday / closure information:",
+            answer: `
+                <ul>
+                    <li>The library follows the <strong>institute's official holiday calendar</strong>.</li>
+                    <li>Special closure notices are posted at the library entrance and emailed to all members.</li>
+                    <li>During exams, reading rooms may have <strong>extended hours</strong>.</li>
+                    <li>Check the library notice board or contact staff for the latest schedule.</li>
+                </ul>`,
+            choices: [
+                { label: 'Contact Us', icon: 'mail', next: 'contact' },
+                { label: 'Opening hours', icon: 'schedule', next: 'hours_open' }
+            ]
+        },
 
-    /* ── HOURS & RULES ── */
-    hours: {
-      text: "Information about <strong>Library Hours &amp; Rules</strong>:",
-      icon: 'fa-clock',
-      choices: [
-        { label: 'Opening hours', icon: 'fa-clock', next: 'hours_open' },
-        { label: 'Library rules', icon: 'fa-scale-balanced', next: 'hours_rules' },
-        { label: 'Holidays / closures', icon: 'fa-calendar-xmark', next: 'hours_holidays' },
-      ]
-    },
-    hours_open: {
-      text: "Library opening hours:",
-      answer: `
-      <ul>
-        <li>🕗 <strong>Monday – Friday:</strong> 8:00 AM – 8:00 PM</li>
-        <li>🕗 <strong>Saturday:</strong> 9:00 AM – 5:00 PM</li>
-        <li>🔴 <strong>Sunday &amp; Public Holidays:</strong> Closed</li>
-        <li>Online borrowing/queuing is available <strong>24/7</strong> via this portal.</li>
-      </ul>`,
-      choices: [
-        { label: 'Library rules', icon: 'fa-scale-balanced', next: 'hours_rules' },
-        { label: 'Holiday schedule', icon: 'fa-calendar-xmark', next: 'hours_holidays' },
-      ]
-    },
-    hours_rules: {
-      text: "General library rules:",
-      answer: `
-      <ul>
-        <li>📵 Maintain <strong>silence</strong> in reading areas.</li>
-        <li>🍔 No food or drinks inside the library.</li>
-        <li>🪪 Always carry your <strong>Library Card</strong> when visiting.</li>
-        <li>📚 Handle books with care — do not write in or fold pages.</li>
-        <li>🔁 Return books on time to avoid fines.</li>
-        <li>📱 Phones must be on <strong>silent mode</strong>.</li>
-      </ul>`,
-      choices: [
-        { label: 'Opening hours', icon: 'fa-clock', next: 'hours_open' },
-        { label: 'Holiday schedule', icon: 'fa-calendar-xmark', next: 'hours_holidays' },
-      ]
-    },
-    hours_holidays: {
-      text: "Holiday / closure information:",
-      answer: `
-      <ul>
-        <li>The library follows the <strong>institute's official holiday calendar</strong>.</li>
-        <li>Special closure notices are posted at the library entrance and emailed to all members.</li>
-        <li>During exams, reading rooms may have <strong>extended hours</strong>.</li>
-        <li>Check the library notice board or contact staff for the latest schedule.</li>
-      </ul>`,
-      choices: [
-        { label: 'Contact Us', icon: 'fa-envelope', next: 'contact' },
-        { label: 'Opening hours', icon: 'fa-clock', next: 'hours_open' },
-      ]
-    },
+        /* ── LIBRARY CARD ── */
+        card: {
+            text: "Questions about your <strong>Library Card</strong>:",
+            icon: 'badge',
+            choices: [
+                { label: 'What is the library card for?', icon: 'help', next: 'card_what' },
+                { label: 'Lost or damaged card', icon: 'warning', next: 'card_lost' },
+                { label: 'View my card / QR code', icon: 'qr_code', next: 'card_view' }
+            ]
+        },
+        card_what: {
+            text: "What is the Library Card used for?",
+            answer: `
+                <ul>
+                    <li>Your <strong>Library Card</strong> is your digital identity for the library.</li>
+                    <li>It contains a <strong>QR code</strong> that staff scan during borrowing and returning.</li>
+                    <li>It displays your borrow history, active books, and outstanding fines.</li>
+                    <li>Always show it when entering the library or collecting books.</li>
+                </ul>`,
+            choices: [
+                { label: 'View my card', icon: 'qr_code', next: 'card_view' },
+                { label: 'Back to Card menu', icon: 'arrow_back', next: 'card' }
+            ]
+        },
+        card_view: {
+            text: "How to view your Library Card:",
+            answer: `
+                <ul>
+                    <li>Click <strong>"My Profile"</strong> in the top menu.</li>
+                    <li>Your card with QR code is displayed here.</li>
+                    <li>The QR code is unique and tied to your account.</li>
+                </ul>`,
+            choices: [
+                { label: 'Back to Card menu', icon: 'arrow_back', next: 'card' }
+            ]
+        },
+        card_lost: {
+            text: "Lost or damaged Library Card:",
+            answer: `
+                <ul>
+                    <li>Your card is <strong>digital</strong> — it cannot be truly lost as long as you have account access.</li>
+                    <li>Simply log in and navigate to <strong>My Profile</strong> to access it at any time.</li>
+                    <li>If account access is lost, contact the library to verify your identity and restore access.</li>
+                </ul>`,
+            choices: [
+                { label: 'Reset my password', icon: 'lock', next: 'account_pwd' },
+                { label: 'Contact Us', icon: 'mail', next: 'contact' }
+            ]
+        },
 
-    /* ── LIBRARY CARD ── */
-    card: {
-      text: "Questions about your <strong>Library Card</strong>:",
-      icon: 'fa-id-card',
-      choices: [
-        { label: 'What is the library card for?', icon: 'fa-circle-question', next: 'card_what' },
-        { label: 'Lost or damaged card', icon: 'fa-triangle-exclamation', next: 'card_lost' },
-        { label: 'View my card / QR code', icon: 'fa-qrcode', next: 'card_view' },
-      ]
-    },
-    card_what: {
-      text: "What is the Library Card used for?",
-      answer: `
-      <ul>
-        <li>Your <strong>Library Card</strong> is your digital identity for the library.</li>
-        <li>It contains a <strong>QR code</strong> that staff scan during borrowing and returning.</li>
-        <li>It displays your borrow history, active books, and outstanding fines.</li>
-        <li>Always show it when entering the library or collecting books.</li>
-      </ul>`,
-      choices: [
-        { label: 'View my card', icon: 'fa-qrcode', next: 'card_view' },
-        { label: 'Back to Card menu', icon: 'fa-arrow-left', next: 'card' },
-      ]
-    },
-    card_view: {
-      text: "How to view your Library Card:",
-      answer: `
-      <ul>
-        <li>Click <strong>"My Card"</strong> in the top navigation bar.</li>
-        <li>Your card with QR code is displayed — you can also <strong>download it as PDF</strong>.</li>
-        <li>The QR code is unique and tied to your account.</li>
-      </ul>`,
-      choices: [
-        { label: 'Back to Card menu', icon: 'fa-arrow-left', next: 'card' },
-      ]
-    },
-    card_lost: {
-      text: "Lost or damaged Library Card:",
-      answer: `
-      <ul>
-        <li>Your card is <strong>digital</strong> — it cannot be truly lost as long as you have account access.</li>
-        <li>Simply log in and navigate to <strong>My Card</strong> to access it at any time.</li>
-        <li>If account access is lost, contact the library to verify your identity and restore access.</li>
-      </ul>`,
-      choices: [
-        { label: 'Reset my password', icon: 'fa-lock', next: 'account_pwd' },
-        { label: 'Contact Us', icon: 'fa-envelope', next: 'contact' },
-      ]
-    },
-
-    /* ── CONTACT ── */
-    contact: {
-      text: "Contact the library through these channels:",
-      icon: 'fa-envelope',
-      answer: `
-      <ul>
-        <li>📧 <strong>Email:</strong> mylibrary@gmail.com</li>
-        <li>📞 <strong>Phone:</strong> +91 984563210 (Mon–Sat, 9 AM–5 PM)</li>
-        <li>📍 <strong>In Person:</strong> Ground Floor, Main Academic Block</li>
-        <li>⏱️ Emails are typically responded to within <strong>24 hours</strong>.</li>
-      </ul>`,
-      choices: []
-    }
-  };
-
-  /* ═══════════════════════════════════════════════════════════
-     STATE & HELPERS
-  ═══════════════════════════════════════════════════════════ */
-  let breadcrumb = [];
-  let activeTopic = null;
-
-  function resetAll() {
-    breadcrumb = [];
-    activeTopic = null;
-    document.getElementById('breadcrumb').innerHTML = '';
-    document.querySelectorAll('.tree-root-btn').forEach(b => b.classList.remove('active-topic'));
-    const msgs = document.getElementById('chatMessages');
-    msgs.innerHTML = `
-    <div class="msg bot">
-      <div class="msg-bubble">
-        <i class="fa-solid fa-robot"></i>
-        <div>
-          <p>🔄 Conversation reset. Choose a <strong>topic</strong> from the left panel to get started.</p>
-        </div>
-      </div>
-    </div>`;
-  }
-
-  function updateBreadcrumb() {
-    const bc = document.getElementById('breadcrumb');
-    if (!breadcrumb.length) { bc.innerHTML = ''; return; }
-    bc.innerHTML = breadcrumb.map((b, i) => {
-      const sep = i < breadcrumb.length - 1 ? `<span class="bc-sep">›</span>` : '';
-      return `<span><i class="fa-solid fa-${b.icon}" style="color:rgba(129,140,248,0.7);font-size:0.65rem;"></i> ${b.label}</span>${sep}`;
-    }).join('');
-  }
-
-  function typeThenRender(renderFn, delay = 700) {
-    const ti = document.getElementById('typingIndicator');
-    ti.style.display = 'flex';
-    scrollBottom();
-    setTimeout(() => {
-      ti.style.display = 'none';
-      renderFn();
-      scrollBottom();
-    }, delay);
-  }
-
-  function scrollBottom() {
-    const el = document.getElementById('chatMessages');
-    el.scrollTop = el.scrollHeight;
-  }
-
-  function appendUserMsg(text) {
-    const msgs = document.getElementById('chatMessages');
-    const d = document.createElement('div');
-    d.className = 'msg user';
-    d.innerHTML = `<div class="msg-bubble"><p>${escHtml(text)}</p></div>`;
-    msgs.appendChild(d);
-    scrollBottom();
-  }
-
-  function appendBotMsg(html, choices = []) {
-    const msgs = document.getElementById('chatMessages');
-    const d = document.createElement('div');
-    d.className = 'msg bot';
-
-    let choicesHtml = '';
-    if (choices && choices.length) {
-      choicesHtml = `<div class="dt-choices">` +
-        choices.map(c =>
-          `<button class="dt-choice-btn" onclick="pickChoice('${c.next}', '${escHtml(c.label)}')">
-          <i class="fa-solid ${c.icon}"></i> ${c.label}
-         </button>`
-        ).join('') + `</div>`;
-    }
-
-    d.innerHTML = `<div class="msg-bubble"><i class="fa-solid fa-robot"></i><div>${html}${choicesHtml}</div></div>`;
-    msgs.appendChild(d);
-    scrollBottom();
-  }
-
-  function renderNode(key) {
-    const node = TREE[key];
-    if (!node) {
-      appendBotMsg(`<p>Sorry, I don't have information on that yet. Please <button class="dt-choice-btn" onclick="pickChoice('contact','Contact Us')"><i class="fa-solid fa-envelope"></i> Contact Us</button></p>`);
-      return;
-    }
-
-    let html = `<p>${node.text}</p>`;
-    if (node.answer) {
-      html += `<div class="answer-card">${node.answer}</div>`;
-    }
-
-    const choices = node.choices || [];
-    appendBotMsg(html, choices);
-  }
-
-  function startTopic(key) {
-    const node = TREE[key];
-    if (!node) return;
-
-    activeTopic = key;
-    document.querySelectorAll('.tree-root-btn').forEach(b => b.classList.remove('active-topic'));
-    const btn = document.getElementById('btn-' + key);
-    if (btn) btn.classList.add('active-topic');
-
-    breadcrumb = [{ label: capFirst(key), icon: node.icon || 'fa-circle-dot' }];
-    updateBreadcrumb();
-
-    appendUserMsg('🗂️ ' + btn ? btn.textContent.trim() : key);
-
-    typeThenRender(() => renderNode(key));
-  }
-
-  function pickChoice(key, label) {
-    const node = TREE[key];
-    appendUserMsg(label);
-
-    const icon = node ? (node.icon || 'fa-chevron-right') : 'fa-chevron-right';
-    breadcrumb.push({ label, icon });
-    updateBreadcrumb();
-
-    typeThenRender(() => renderNode(key));
-  }
-
-  function escHtml(s) {
-    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  }
-
-  function capFirst(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
-
-  /* ── Keyword fallback for typed input ── */
-  function handleTextInput() {
-    const inp = document.getElementById('chatInput');
-    const raw = inp.value.trim();
-    if (!raw) return;
-    inp.value = '';
-    appendUserMsg(raw);
-
-    const q = raw.toLowerCase();
-    let matchKey = null;
-
-    const keywords = {
-      borrow: ['borrow', 'issue', 'take', 'checkout', 'get book', 'lend'],
-      return: ['return', 'give back', 'submit'],
-      fines: ['fine', 'due', 'late', 'penalty', 'charge', 'fee', 'money'],
-      account: ['password', 'login', 'profile', 'account', 'register', 'signup', 'photo', 'pending', 'approve'],
-      queue: ['queue', 'waiting', 'wait', 'waitlist', 'hold'],
-      hours: ['hour', 'open', 'close', 'time', 'when', 'holiday', 'rule', 'rule'],
-      card: ['card', 'qr', 'identity', 'id'],
-      contact: ['contact', 'email', 'phone', 'staff', 'help', 'address'],
+        /* ── CONTACT ── */
+        contact: {
+            text: "Contact the library through these channels:",
+            icon: 'mail',
+            answer: `
+                <ul>
+                    <li>📧 <strong>Email:</strong> mylibrary@gmail.com</li>
+                    <li>📞 <strong>Phone:</strong> +91 984563210 (Mon–Sat, 9 AM–5 PM)</li>
+                    <li>📍 <strong>In Person:</strong> Ground Floor, Main Academic Block</li>
+                    <li>⏱️ Emails are typically responded to within <strong>24 hours</strong>.</li>
+                </ul>`,
+            choices: []
+        }
     };
 
-    for (const [key, words] of Object.entries(keywords)) {
-      if (words.some(w => q.includes(w))) { matchKey = key; break; }
+    /* ═══════════════════════════════════════════════════════════
+       STATE & HELPERS
+    ═══════════════════════════════════════════════════════════ */
+    let breadcrumb = [];
+    let activeTopic = null;
+
+    function resetAll() {
+        breadcrumb = [];
+        activeTopic = null;
+        document.getElementById('breadcrumb').innerHTML = '';
+        document.querySelectorAll('.tree-root-btn').forEach(b => b.classList.remove('active-topic'));
+        const msgs = document.getElementById('chatMessages');
+        msgs.innerHTML = `
+            <div class="flex gap-4 max-w-[90%]">
+                <div class="w-8 h-8 rounded-full bg-surface-container-highest flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-xs text-primary">smart_toy</span>
+                </div>
+                <div class="flex flex-col gap-1">
+                    <div class="bg-surface-container p-4 rounded-r-xl rounded-bl-xl border border-outline-variant/30">
+                        <p class="font-body-lg text-body-lg text-on-surface">🔄 Conversation reset. Choose a <strong>topic</strong> from the left panel to get started.</p>
+                    </div>
+                </div>
+            </div>`;
     }
 
-    typeThenRender(() => {
-      if (matchKey) {
-        const node = TREE[matchKey];
-        breadcrumb = [{ label: capFirst(matchKey), icon: node.icon || 'fa-circle-dot' }];
+    function updateBreadcrumb() {
+        const bc = document.getElementById('breadcrumb');
+        if (!breadcrumb.length) { bc.innerHTML = ''; return; }
+        bc.innerHTML = breadcrumb.map((b, i) => {
+            const sep = i < breadcrumb.length - 1 ? `<span class="mx-1 opacity-50">/</span>` : '';
+            return `<span class="flex items-center gap-1 text-primary"><span class="material-symbols-outlined text-[16px]">${b.icon}</span> ${b.label}</span>${sep}`;
+        }).join('');
+    }
+
+    function typeThenRender(renderFn, delay = 700) {
+        const ti = document.getElementById('typingIndicator');
+        ti.style.display = 'block';
+        scrollBottom();
+        setTimeout(() => {
+            ti.style.display = 'none';
+            renderFn();
+            scrollBottom();
+        }, delay);
+    }
+
+    function scrollBottom() {
+        const el = document.getElementById('chatMessages');
+        el.scrollTop = el.scrollHeight;
+    }
+
+    function appendUserMsg(text) {
+        const msgs = document.getElementById('chatMessages');
+        const d = document.createElement('div');
+        d.className = 'flex gap-4 max-w-[90%] self-end flex-row-reverse mt-2';
+        d.innerHTML = `
+            <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-xs text-on-primary">person</span>
+            </div>
+            <div class="flex flex-col gap-1 items-end">
+                <div class="bg-primary-container p-4 rounded-l-xl rounded-br-xl">
+                    <p class="font-body-lg text-body-lg text-on-primary-container">${escHtml(text)}</p>
+                </div>
+            </div>`;
+        msgs.appendChild(d);
+        scrollBottom();
+    }
+
+    function appendBotMsg(html, choices = []) {
+        const msgs = document.getElementById('chatMessages');
+        const d = document.createElement('div');
+        d.className = 'flex gap-4 max-w-[90%] mt-2';
+
+        let choicesHtml = '';
+        if (choices && choices.length) {
+            choicesHtml = `<div class="flex flex-wrap gap-2 mt-4">` +
+                choices.map(c =>
+                    `<button class="px-4 py-2 rounded-full border border-outline-variant text-on-surface-variant font-body-sm hover:bg-surface-container-high hover:text-on-surface hover:border-primary/50 transition-all flex items-center gap-2" onclick="pickChoice('${c.next}', '${escHtml(c.label)}')">
+                        <span class="material-symbols-outlined text-[18px] text-primary">${c.icon}</span> ${c.label}
+                    </button>`
+                ).join('') + `</div>`;
+        }
+
+        d.innerHTML = `
+            <div class="w-8 h-8 rounded-full bg-surface-container-highest flex items-center justify-center shrink-0 border border-outline-variant/30">
+                <span class="material-symbols-outlined text-xs text-primary">smart_toy</span>
+            </div>
+            <div class="flex flex-col gap-1 w-full">
+                <div class="bg-surface-container p-4 rounded-r-xl rounded-bl-xl border border-outline-variant/30">
+                    <div class="font-body-lg text-body-lg text-on-surface leading-relaxed">${html}</div>
+                    ${choicesHtml}
+                </div>
+            </div>`;
+        msgs.appendChild(d);
+        scrollBottom();
+    }
+
+    function renderNode(key) {
+        const node = TREE[key];
+        if (!node) {
+            appendBotMsg(`<p>Sorry, I don't have information on that yet. Please <button class="px-3 py-1 bg-surface-container-high rounded-md text-primary inline-flex items-center gap-1" onclick="pickChoice('contact','Contact Us')"><span class="material-symbols-outlined text-[16px]">mail</span> Contact Us</button></p>`);
+            return;
+        }
+
+        let html = `<p>${node.text}</p>`;
+        if (node.answer) {
+            html += `<div class="answer-card text-on-surface-variant mt-3 text-[15px]">${node.answer}</div>`;
+        }
+
+        const choices = node.choices || [];
+        appendBotMsg(html, choices);
+    }
+
+    function startTopic(key) {
+        const node = TREE[key];
+        if (!node) return;
+
+        activeTopic = key;
+        document.querySelectorAll('.tree-root-btn').forEach(b => b.classList.remove('active-topic'));
+        const btn = document.getElementById('btn-' + key);
+        if (btn) btn.classList.add('active-topic');
+
+        breadcrumb = [{ label: capFirst(key), icon: node.icon || 'radio_button_checked' }];
         updateBreadcrumb();
-        renderNode(matchKey);
-      } else {
-        appendBotMsg(
-          `<p>I'm not sure I understood that. Please choose a topic from the left panel, or tap a button below:</p>`,
-          [
-            { label: 'Borrowing', icon: 'fa-book', next: 'borrow' },
-            { label: 'Returning', icon: 'fa-rotate-left', next: 'return' },
-            { label: 'Fines & Dues', icon: 'fa-coins', next: 'fines' },
-            { label: 'Contact Us', icon: 'fa-envelope', next: 'contact' },
-          ]
-        );
-      }
-    }, 500);
-  }
 
-  /* Mark correct topic btn on startTopic call */
-  (function patchStartTopic() {
-    const origStart = startTopic;
-    window.startTopic = function (key) {
-      const node = TREE[key];
-      if (!node) return;
-      activeTopic = key;
-      document.querySelectorAll('.tree-root-btn').forEach(b => b.classList.remove('active-topic'));
-      const btn = document.getElementById('btn-' + key);
-      if (btn) btn.classList.add('active-topic');
-      breadcrumb = [{ label: btn ? btn.innerText.trim() : capFirst(key), icon: node.icon || 'fa-circle-dot' }];
-      updateBreadcrumb();
-      const label = btn ? btn.innerText.trim() : capFirst(key);
-      appendUserMsg('🗂️ ' + label);
-      typeThenRender(() => renderNode(key));
-    };
-  })();
+        const title = btn ? btn.querySelector('span:nth-child(2)').textContent.trim() : key;
+        appendUserMsg(title);
+
+        typeThenRender(() => renderNode(key));
+    }
+
+    function pickChoice(key, label) {
+        const node = TREE[key];
+        appendUserMsg(label);
+
+        const icon = node ? (node.icon || 'chevron_right') : 'chevron_right';
+        breadcrumb.push({ label, icon });
+        updateBreadcrumb();
+
+        typeThenRender(() => renderNode(key));
+    }
+
+    function escHtml(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function capFirst(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+    function handleTextInput() {
+        const inp = document.getElementById('chatInput');
+        const raw = inp.value.trim();
+        if (!raw) return;
+        inp.value = '';
+        appendUserMsg(raw);
+
+        const q = raw.toLowerCase();
+        let matchKey = null;
+
+        const keywords = {
+            borrow: ['borrow', 'issue', 'take', 'checkout', 'get book', 'lend'],
+            return: ['return', 'give back', 'submit'],
+            fines: ['fine', 'due', 'late', 'penalty', 'charge', 'fee', 'money'],
+            account: ['password', 'login', 'profile', 'account', 'register', 'signup', 'photo', 'pending', 'approve'],
+            queue: ['queue', 'waiting', 'wait', 'waitlist', 'hold'],
+            hours: ['hour', 'open', 'close', 'time', 'when', 'holiday', 'rule'],
+            card: ['card', 'qr', 'identity', 'id'],
+            contact: ['contact', 'email', 'phone', 'staff', 'help', 'address']
+        };
+
+        for (const [key, words] of Object.entries(keywords)) {
+            if (words.some(w => q.includes(w))) { matchKey = key; break; }
+        }
+
+        typeThenRender(() => {
+            if (matchKey) {
+                const node = TREE[matchKey];
+                breadcrumb = [{ label: capFirst(matchKey), icon: node.icon || 'radio_button_checked' }];
+                updateBreadcrumb();
+                renderNode(matchKey);
+            } else {
+                appendBotMsg(
+                    `<p>I'm not sure I understood that. Please choose a topic or tap a button below:</p>`,
+                    [
+                        { label: 'Borrowing', icon: 'menu_book', next: 'borrow' },
+                        { label: 'Returning', icon: 'assignment_return', next: 'return' },
+                        { label: 'Fines & Dues', icon: 'payments', next: 'fines' },
+                        { label: 'Contact Us', icon: 'mail', next: 'contact' }
+                    ]
+                );
+            }
+        }, 500);
+    }
 </script>
 {% endblock %}

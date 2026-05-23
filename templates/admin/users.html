@@ -1,121 +1,144 @@
-<!--
-Copyright © Sabarna Barik 
-
-This code is open-source for **educational and non-commercial purposes only**.
-
-You may:
-- Read, study, and learn from this code.
-- Modify or experiment with it for personal learning.
-
-You may NOT:
-- Claim this code as your own.
-- Use this code in commercial projects or for profit without written permission.
-- Distribute this code as your own work.
-
-If you use or adapt this code, you **must give credit** to the original author: Sabarna Barik
-For commercial use or special permissions, contact: sabarnabarik@gmail.com
-
-# Copyright © 2026 Sabarna Barik
-# Non-commercial use only. Credit required if used.
-
-License:
-This project is open-source for learning only.
-Commercial use is prohibited.
-Credit is required if you use any part of this code.
--->
-
 {% extends 'base.html' %}
 {% block title %}Manage Users - MyLibrary{% endblock %}
 {% block content %}
-<div class="page-container">
-  <div class="page-header">
-    <h1><i class="fa-solid fa-users"></i> User Management</h1>
+<div class="flex flex-col gap-6">
+
+  <div class="flex items-center justify-between gap-4">
+    <h1 class="font-['Inter'] text-4xl text-white font-bold tracking-tight flex items-center gap-3">
+      <span class="material-symbols-outlined text-[#7c3aed] text-4xl">group</span> User Management
+    </h1>
+    <span class="font-['Inter'] text-sm text-[#8b94ac]">{{ users|length }} user(s)</span>
   </div>
 
   <!-- Filters -->
-  <div class="glass-card filter-bar">
-    <form method="GET" class="filter-form">
-      <input type="text" name="q" class="glass-input" placeholder="Search name, email, reg no..." value="{{ filters.search }}">
-      <select name="user_type" class="glass-input">
+  <form method="GET" class="bg-[#101827] rounded-2xl border border-[#1f2937]/30 shadow-lg p-4 flex flex-wrap gap-3 items-end">
+    <div class="flex-1 min-w-[160px] flex flex-col gap-1.5">
+      <label class="font-['Inter'] text-[10px] uppercase font-bold tracking-wider text-[#8b94ac]">Search</label>
+      <input type="text" name="q" value="{{ filters.search }}" placeholder="Name, email, reg no..."
+        class="bg-[#050816] border border-[#1f2937] rounded-xl py-2.5 px-3 text-white placeholder-[#8b94ac]/50 focus:outline-none focus:border-[#7c3aed] transition-all font-['Inter'] text-sm">
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <label class="font-['Inter'] text-[10px] uppercase font-bold tracking-wider text-[#8b94ac]">Type</label>
+      <select name="user_type" class="bg-[#050816] border border-[#1f2937] rounded-xl py-2.5 px-3 text-white focus:outline-none focus:border-[#7c3aed] transition-all font-['Inter'] text-sm cursor-pointer">
         <option value="">All Types</option>
         <option value="student" {% if filters.user_type=='student' %}selected{% endif %}>Student</option>
         <option value="teacher" {% if filters.user_type=='teacher' %}selected{% endif %}>Teacher</option>
       </select>
-      <select name="year" class="glass-input">
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <label class="font-['Inter'] text-[10px] uppercase font-bold tracking-wider text-[#8b94ac]">Year</label>
+      <select name="year" class="bg-[#050816] border border-[#1f2937] rounded-xl py-2.5 px-3 text-white focus:outline-none focus:border-[#7c3aed] transition-all font-['Inter'] text-sm cursor-pointer">
         <option value="">All Years</option>
         <option value="1st" {% if filters.year=='1st' %}selected{% endif %}>1st Year</option>
         <option value="2nd" {% if filters.year=='2nd' %}selected{% endif %}>2nd Year</option>
         <option value="3rd" {% if filters.year=='3rd' %}selected{% endif %}>3rd Year</option>
         <option value="passout" {% if filters.year=='passout' %}selected{% endif %}>Passout</option>
       </select>
-      <select name="status" class="glass-input">
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <label class="font-['Inter'] text-[10px] uppercase font-bold tracking-wider text-[#8b94ac]">Status</label>
+      <select name="status" class="bg-[#050816] border border-[#1f2937] rounded-xl py-2.5 px-3 text-white focus:outline-none focus:border-[#7c3aed] transition-all font-['Inter'] text-sm cursor-pointer">
         <option value="">All Status</option>
         <option value="pending" {% if filters.status=='pending' %}selected{% endif %}>Pending Approval</option>
         <option value="approved" {% if filters.status=='approved' %}selected{% endif %}>Approved</option>
         <option value="defaulters" {% if filters.status=='defaulters' %}selected{% endif %}>Defaulters</option>
       </select>
-      <button type="submit" class="btn-primary">Filter</button>
-      <a href="{{ url_for('admin_users') }}" class="btn-secondary">Clear</a>
-    </form>
-  </div>
+    </div>
+    <div class="flex gap-2 items-end">
+      <button type="submit" class="bg-[#7c3aed] hover:bg-[#7645e0] text-white px-5 py-2.5 rounded-xl font-['Inter'] text-sm font-semibold transition-colors border-none cursor-pointer flex items-center gap-2">
+        <span class="material-symbols-outlined text-[16px]">filter_list</span> Filter
+      </button>
+      <a href="{{ url_for('admin_users') }}" class="bg-[#1f2937] hover:bg-[#1a2333] text-white px-4 py-2.5 rounded-xl font-['Inter'] text-sm font-medium transition-colors no-underline border border-[#1f2937]">Clear</a>
+    </div>
+  </form>
 
-  <div class="glass-card table-wrap">
-    <table class="lib-table">
-      <thead>
-        <tr>
-          <th>User</th><th>Type</th><th>Year/Trade</th><th>Reg No</th>
-          <th>Status</th><th>Borrows</th><th>Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-      {% for u in users %}
-      <tr>
-        <td>
-          <div class="table-user-info">
-            {% if u.get('profile_image_url') %}
-              <img src="{{ u.profile_image_url }}" class="table-avatar">
-            {% else %}
-              <div class="table-avatar-ph"><i class="fa-solid fa-user"></i></div>
-            {% endif %}
-            <div>
-              <strong>{{ u.name|title }}</strong>
-              <small>{{ u.email }}</small>
-            </div>
-          </div>
-        </td>
-        <td><span class="tag">{{ u.user_type|title if u.user_type else 'N/A' }}</span></td>
-        <td>{{ u.year or u.trade or '—' }}</td>
-        <td><code>{{ u.reg_number or '—' }}</code></td>
-        <td>
-          {% if not u.is_verified %}
-            <span class="status-badge status-waiting">Unverified</span>
-          {% elif not u.is_approved %}
-            <span class="status-badge status-approved_pending_issue">Pending</span>
-          {% elif u.is_approved %}
-            <span class="status-badge status-issued">Approved</span>
-          {% endif %}
-          {% if not u.is_active %}<span class="status-badge status-returned">Inactive</span>{% endif %}
-        </td>
-        <td><span class="count-pill {% if u.borrow_count >= max_books %}red{% endif %}">{{ u.borrow_count }}/{{ max_books }}</span></td>
-        <td>
-          <div class="action-group">
-            <a href="{{ url_for('admin_user_detail', user_id=u.id) }}" class="btn-icon" title="View Details"><i class="fa-solid fa-eye"></i></a>
-            {% if not u.is_approved and u.is_verified %}
-              <form method="POST" action="{{ url_for('admin_approve_user', user_id=u.id) }}" style="display:inline;">
-                <button class="btn-icon btn-icon-success" title="Approve"><i class="fa-solid fa-check"></i></button>
-              </form>
-            {% endif %}
-            <form method="POST" action="{{ url_for('admin_delete_user', user_id=u.id) }}" style="display:inline;" onsubmit="return confirm('Delete this user? This cannot be undone.')">
-              <button class="btn-icon btn-icon-danger" title="Delete"><i class="fa-solid fa-trash"></i></button>
-            </form>
-          </div>
-        </td>
-      </tr>
-      {% else %}
-      <tr><td colspan="7" class="empty-td"><i class="fa-solid fa-users-slash"></i> No users found</td></tr>
-      {% endfor %}
-      </tbody>
-    </table>
+  <!-- Table -->
+  <div class="bg-[#101827] rounded-2xl border border-[#1f2937]/30 shadow-lg overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse min-w-[700px]">
+        <thead>
+          <tr class="bg-[#1a2333]/30 text-[#8b94ac] font-['Inter'] text-xs font-semibold uppercase tracking-wider border-b border-[#1f2937]/50">
+            <th class="p-4">User</th>
+            <th class="p-4">Type</th>
+            <th class="p-4">Year / Trade</th>
+            <th class="p-4">Reg No</th>
+            <th class="p-4">Status</th>
+            <th class="p-4">Borrows</th>
+            <th class="p-4">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[#1f2937]/30 font-['Inter'] text-sm">
+          {% for u in users %}
+          <tr class="hover:bg-[#1a2333]/20 transition-colors">
+            <td class="p-4">
+              <div class="flex items-center gap-3">
+                {% if u.get('profile_image_url') %}
+                  <img src="{{ u.profile_image_url }}" class="w-9 h-9 rounded-full object-cover border border-[#1f2937] flex-shrink-0">
+                {% else %}
+                  <div class="w-9 h-9 rounded-full bg-[#1f2937] flex items-center justify-center flex-shrink-0">
+                    <span class="material-symbols-outlined text-[18px] text-[#4a4455]">person</span>
+                  </div>
+                {% endif %}
+                <div class="flex flex-col min-w-0">
+                  <strong class="text-white truncate">{{ u.name|title }}</strong>
+                  <span class="text-xs text-[#8b94ac] truncate">{{ u.email }}</span>
+                </div>
+              </div>
+            </td>
+            <td class="p-4">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#1f2937] text-[#dbe2f8]">{{ u.user_type|title if u.user_type else 'N/A' }}</span>
+            </td>
+            <td class="p-4 text-[#dbe2f8]">{{ u.year or u.trade or '—' }}</td>
+            <td class="p-4"><code class="font-mono text-xs text-[#adc6ff] bg-[#0566d9]/10 px-2 py-0.5 rounded">{{ u.reg_number or '—' }}</code></td>
+            <td class="p-4">
+              <div class="flex flex-col gap-1">
+                {% if not u.is_verified %}
+                  <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-[#1f2937] text-[#8b94ac]">Unverified</span>
+                {% elif not u.is_approved %}
+                  <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-[#f59e0b]/10 text-[#f59e0b] border border-[#f59e0b]/20">Pending</span>
+                {% elif u.is_approved %}
+                  <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-[#10b981]/10 text-[#10b981] border border-[#10b981]/20">Approved</span>
+                {% endif %}
+                {% if not u.is_active %}<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-[#93000a]/10 text-[#ffb4ab]">Inactive</span>{% endif %}
+              </div>
+            </td>
+            <td class="p-4">
+              <span class="font-bold {% if u.borrow_count >= max_books %}text-[#ffb4ab]{% else %}text-white{% endif %}">{{ u.borrow_count }}/{{ max_books }}</span>
+            </td>
+            <td class="p-4">
+              <div class="flex items-center gap-2">
+                <a href="{{ url_for('admin_user_detail', user_id=u.id) }}" title="View Details"
+                  class="w-8 h-8 rounded-lg bg-[#0566d9]/10 hover:bg-[#0566d9]/20 border border-[#0566d9]/20 text-[#adc6ff] flex items-center justify-center transition-colors no-underline">
+                  <span class="material-symbols-outlined text-[16px]">visibility</span>
+                </a>
+                {% if not u.is_approved and u.is_verified %}
+                  <form method="POST" action="{{ url_for('admin_approve_user', user_id=u.id) }}" style="display:inline;">
+                    <button title="Approve" class="w-8 h-8 rounded-lg bg-[#10b981]/10 hover:bg-[#10b981]/20 border border-[#10b981]/20 text-[#10b981] flex items-center justify-center transition-colors cursor-pointer">
+                      <span class="material-symbols-outlined text-[16px]">check</span>
+                    </button>
+                  </form>
+                {% endif %}
+                <form method="POST" action="{{ url_for('admin_delete_user', user_id=u.id) }}" style="display:inline;" onsubmit="return confirm('Delete this user? This cannot be undone.')">
+                  <button title="Delete" class="w-8 h-8 rounded-lg bg-[#93000a]/10 hover:bg-[#93000a]/20 border border-[#93000a]/20 text-[#ffb4ab] flex items-center justify-center transition-colors cursor-pointer">
+                    <span class="material-symbols-outlined text-[16px]">delete</span>
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="7" class="p-12 text-center">
+              <div class="flex flex-col items-center gap-3">
+                <span class="material-symbols-outlined text-[40px] text-[#1f2937]">group_off</span>
+                <span class="text-[#8b94ac] font-['Inter'] text-sm">No users found</span>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   </div>
 </div>
 {% endblock %}

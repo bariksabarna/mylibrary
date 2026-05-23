@@ -1,102 +1,146 @@
-<!--
-Copyright © Sabarna Barik 
-
-This code is open-source for **educational and non-commercial purposes only**.
-
-You may:
-- Read, study, and learn from this code.
-- Modify or experiment with it for personal learning.
-
-You may NOT:
-- Claim this code as your own.
-- Use this code in commercial projects or for profit without written permission.
-- Distribute this code as your own work.
-
-If you use or adapt this code, you **must give credit** to the original author: Sabarna Barik
-For commercial use or special permissions, contact: sabarnabarik@gmail.com
-
-# Copyright © 2026 Sabarna Barik
-# Non-commercial use only. Credit required if used.
-
-License:
-This project is open-source for learning only.
-Commercial use is prohibited.
-Credit is required if you use any part of this code.
--->
-
 {% extends 'base.html' %}
-{% block title %}Library Card - MyLibrary{% endblock %}
+{% block title %}Library Card | MyLibrary{% endblock %}
+
+{% block extra_head %}
+<style>
+    .glass-card {
+        background: rgba(24, 32, 47, 0.6);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .library-card-gradient {
+        background: linear-gradient(135deg, #7c3aed 0%, #3f008e 100%);
+        position: relative;
+        overflow: hidden;
+    }
+    .library-card-gradient::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        left: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+        transform: rotate(30deg);
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="page-container">
-  <div class="page-header">
-    <h1><i class="fa-solid fa-id-card"></i> Digital Library Card</h1>
-  </div>
+<header class="mb-10 mt-6">
+    <h1 class="font-headline-xl text-headline-xl text-on-surface mb-2">Digital Library Card</h1>
+    <p class="font-body-lg text-body-lg text-on-surface-variant">Present this QR code to the librarian to verify your identity.</p>
+</header>
 
-  <div class="card-wrapper">
-    <!-- Front of card -->
-    <div class="lib-card glass-card">
-      <div class="lib-card-header">
-        <div class="lib-card-logo"><i class="fa-solid fa-book-open"></i> MyLibrary</div>
-        <div class="lib-card-type">{{ 'STUDENT' if user.user_type == 'student' else 'TEACHER' }} CARD</div>
-      </div>
-      <div class="lib-card-body">
-        <div class="lib-card-photo">
-          {% if user.get('profile_image_url') %}
-            <img src="{{ user.profile_image_url }}" alt="Profile">
-          {% else %}
-            <div class="photo-placeholder"><i class="fa-solid fa-user"></i></div>
-          {% endif %}
-        </div>
-        <div class="lib-card-details">
-          <h2>{{ user.name }}</h2>
-          <p class="card-email">{{ user.email }}</p>
-          {% if user.reg_number %}<p><strong>Reg No:</strong> {{ user.reg_number }}</p>{% endif %}
-          {% if user.year %}<p><strong>Year:</strong> {{ user.year }}</p>{% endif %}
-          {% if user.trade %}<p><strong>Trade:</strong> {{ user.trade }}</p>{% endif %}
-          <div class="card-counts">
-            <div class="card-count-item">
-              <span class="count-num">{{ borrows|length }}</span>
-              <span class="count-label">Active Books</span>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter mb-12">
+    <!-- Main Card -->
+    <div class="lg:col-span-8">
+        <div class="library-card-gradient rounded-3xl p-8 flex flex-col justify-between min-h-[400px] shadow-2xl">
+            <div class="flex flex-col md:flex-row justify-between items-start gap-6 md:gap-4">
+                <div class="flex gap-6 items-start">
+                    <div class="w-24 h-24 md:w-32 md:h-32 rounded-xl overflow-hidden border-2 border-white/20 bg-[#060e1d] shrink-0">
+                        {% if user.get('profile_image_url') %}
+                            <img src="{{ user.profile_image_url }}" alt="Profile" class="w-full h-full object-cover">
+                        {% else %}
+                            <div class="w-full h-full flex items-center justify-center text-[#958da1]">
+                                <span class="material-symbols-outlined text-[48px]">person</span>
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div>
+                        <p class="font-label-muted text-label-muted uppercase tracking-widest text-primary-fixed mb-1">{{ 'STUDENT' if user.user_type == 'student' else 'TEACHER' }} CARD</p>
+                        <p class="font-headline-lg text-headline-lg text-white font-bold mb-2">{{ user.name|title }}</p>
+                        <p class="font-body-sm text-body-sm text-white/80 mb-1">{{ user.email }}</p>
+                        {% if user.reg_number %}
+                            <p class="font-body-sm text-body-sm text-white/80">ID: {{ user.reg_number }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-2xl flex-shrink-0">
+                    <img alt="QR Code" class="w-28 h-28 md:w-32 md:h-32 object-contain" src="data:image/png;base64,{{ card_qr }}">
+                </div>
             </div>
-            <div class="card-count-item">
-              <span class="count-num">{{ queues|length }}</span>
-              <span class="count-label">In Queue</span>
+            
+            <div class="flex flex-wrap items-end justify-between mt-8 gap-6">
+                <div class="flex gap-8">
+                    {% if user.year %}
+                    <div class="flex flex-col">
+                        <span class="font-label-muted text-label-muted text-white/60">YEAR</span>
+                        <span class="font-title-md text-title-md text-white">{{ user.year }}</span>
+                    </div>
+                    {% endif %}
+                    {% if user.trade %}
+                    <div class="flex flex-col">
+                        <span class="font-label-muted text-label-muted text-white/60">TRADE</span>
+                        <span class="font-title-md text-title-md text-white">{{ user.trade }}</span>
+                    </div>
+                    {% endif %}
+                    <div class="flex flex-col">
+                        <span class="font-label-muted text-label-muted text-white/60">ACTIVE BOOKS</span>
+                        <span class="font-title-md text-title-md text-white">{{ borrows|length }} / {{ max_books }}</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-white text-3xl">auto_stories</span>
+                    <span class="font-headline-lg text-headline-lg-mobile text-white opacity-40">MyLibrary</span>
+                </div>
             </div>
-          </div>
         </div>
-        <div class="lib-card-qr">
-          <img src="data:image/png;base64,{{ card_qr }}" alt="Card QR">
-          <p>Scan to verify</p>
-        </div>
-      </div>
-      <div class="lib-card-footer">
-        <p>This card is valid for the current academic year. Max {{ max_books }} books. Fine: ₹{{ fine_per_day }}/day</p>
-      </div>
-    </div>
-
-    <!-- Currently borrowed -->
-    {% if borrows %}
-    <div class="card-borrows glass-card">
-      <h3><i class="fa-solid fa-book-open-reader"></i> Currently Borrowed</h3>
-      {% for b in borrows %}
-      <div class="card-borrow-item">
-        <div>
-          <strong>{{ b.book.get('title','') }}</strong>
-          <p>{{ b.book.get('author','') }}</p>
-        </div>
-        <div class="right">
-          <span class="status-badge status-{{ b.status }}">{{ b.status.replace('_',' ').title() }}</span>
-          {% if b.due_date %}
-            {% set fine = calculate_fine(b.due_date) %}
-            <p class="{% if fine > 0 %}text-danger{% else %}text-muted{% endif %} text-sm">
-              {% if fine > 0 %}Fine: ₹{{ fine }}{% else %}Due: {{ fmt_date(b.due_date) }}{% endif %}
+        
+        <div class="mt-4 p-4 rounded-xl bg-surface-container border border-outline-variant/20 flex items-center gap-3">
+            <span class="material-symbols-outlined text-primary">info</span>
+            <p class="font-body-sm text-body-sm text-on-surface-variant">
+                This card is valid for the current academic year. Max {{ max_books }} books. Fine: ₹{{ fine_per_day }}/day.
             </p>
-          {% endif %}
         </div>
-      </div>
-      {% endfor %}
     </div>
-    {% endif %}
-  </div>
+    
+    <!-- Currently Borrowed Overview -->
+    <div class="lg:col-span-4 flex flex-col gap-4">
+        <h3 class="font-title-md text-title-md text-on-surface mb-2">Active Borrows</h3>
+        
+        {% if borrows %}
+            <div class="flex flex-col gap-3">
+                {% for b in borrows %}
+                {% set fine = calculate_fine(b.due_date) if b.due_date else 0 %}
+                <div class="glass-card p-4 rounded-xl flex items-center justify-between border-l-4 {% if fine > 0 %}border-error{% else %}border-primary{% endif %}">
+                    <div>
+                        <p class="font-title-md text-[15px] font-semibold text-on-surface line-clamp-1 mb-1">{{ b.book.get('title','') }}</p>
+                        <p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-1 mb-2">{{ b.book.get('author','') }}</p>
+                        
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-surface-container-highest text-on-surface-variant">
+                                {{ b.status.replace('_', ' ') }}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="text-right shrink-0 ml-4">
+                        {% if b.due_date %}
+                            {% if fine > 0 %}
+                                <p class="font-label-muted text-label-muted text-error mb-1">DUE: {{ fmt_date(b.due_date) }}</p>
+                                <p class="font-title-md text-[14px] text-error">Fine: ₹{{ fine }}</p>
+                            {% else %}
+                                <p class="font-label-muted text-label-muted text-primary mb-1">DUE</p>
+                                <p class="font-title-md text-[14px] text-on-surface">{{ fmt_date(b.due_date) }}</p>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="glass-card p-8 rounded-xl flex flex-col items-center justify-center text-center h-full min-h-[200px]">
+                <div class="w-16 h-16 rounded-full bg-surface-container-high flex items-center justify-center mb-4">
+                    <span class="material-symbols-outlined text-on-surface-variant text-[32px]">menu_book</span>
+                </div>
+                <h4 class="font-title-md text-title-md text-on-surface mb-2">No Active Books</h4>
+                <p class="font-body-sm text-body-sm text-on-surface-variant">You don't have any books currently borrowed.</p>
+                <a href="{{ url_for('books') }}" class="mt-4 px-4 py-2 bg-primary-container text-on-primary-container font-label-muted rounded-full hover:bg-primary/80 transition-colors no-underline inline-block">
+                    Browse Catalog
+                </a>
+            </div>
+        {% endif %}
+    </div>
 </div>
 {% endblock %}

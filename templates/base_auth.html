@@ -1,193 +1,120 @@
-<!--
-Copyright © Sabarna Barik 
-
-This code is open-source for **educational and non-commercial purposes only**.
-
-You may:
-- Read, study, and learn from this code.
-- Modify or experiment with it for personal learning.
-
-You may NOT:
-- Claim this code as your own.
-- Use this code in commercial projects or for profit without written permission.
-- Distribute this code as your own work.
-
-If you use or adapt this code, you **must give credit** to the original author: Sabarna Barik
-For commercial use or special permissions, contact: sabarnabarik@gmail.com
-
-# Copyright © 2026 Sabarna Barik
-# Non-commercial use only. Credit required if used.
-
-License:
-This project is open-source for learning only.
-Commercial use is prohibited.
-Credit is required if you use any part of this code.
--->
-
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{% block title %}My Library{% endblock %}</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Raleway:wght@300;400;500;600;700;800&family=Nunito:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-
-<style>
-/* ──────── Auth Skeleton Screen ──────── */
-#auth-skeleton {
-  position: fixed;
-  inset: 0;
-  z-index: 9998;
-  background: #050a15;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0;
-  transition: opacity 0.4s ease;
-}
-#auth-skeleton.hidden {
-  opacity: 0;
-  pointer-events: none;
-}
-
-/* Shimmer keyframe */
-@keyframes auth-shimmer {
-  0%   { background-position: -400px 0; }
-  100% { background-position: 400px 0; }
-}
-.auth-skel-bar {
-  background: linear-gradient(90deg,
-    rgba(255,255,255,0.04) 25%,
-    rgba(255,255,255,0.10) 50%,
-    rgba(255,255,255,0.04) 75%
-  );
-  background-size: 800px 100%;
-  animation: auth-shimmer 1.4s infinite linear;
-  border-radius: 99px;
-}
-
-/* Brand logo skeleton */
-.skel-brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 40px;
-}
-.skel-brand-icon {
-  width: 36px; height: 36px;
-  border-radius: 8px;
-}
-.skel-brand-text {
-  width: 120px; height: 22px;
-}
-
-/* Card skeleton */
-.skel-card {
-  width: 100%;
-  max-width: 420px;
-  background: rgba(255,255,255,0.03);
-  border: 1px solid rgba(255,255,255,0.06);
-  border-radius: 20px;
-  padding: 36px 32px;
-  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
-}
-
-/* Title + subtitle */
-.skel-title  { width: 60%; height: 28px; margin: 0 auto 10px; }
-.skel-sub    { width: 80%; height: 16px; margin: 0 auto 32px; border-radius: 6px; }
-
-/* Form fields */
-.skel-label  { width: 40%; height: 13px; margin-bottom: 8px; }
-.skel-input  { width: 100%; height: 48px; border-radius: 10px; margin-bottom: 20px; }
-.skel-btn    { width: 100%; height: 50px; border-radius: 12px; margin-top: 8px; }
-.skel-footer { width: 70%; height: 14px; border-radius: 6px; margin: 20px auto 0; }
-
-/* Top gradient bar */
-.skel-top-bar {
-  width: 70%; max-width: 300px; height: 2px;
-  background: linear-gradient(90deg, transparent, #00d4aa, #3b82f6, transparent);
-  border-radius: 2px;
-  margin-bottom: 2px;
-  animation: none;
-}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}My Library{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+    rel="stylesheet">
+  <link rel="icon" type="image/svg+xml"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%230a1628'/><text y='.9em' font-size='80' x='10'>📚</text></svg>">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary-container": "#7645e0", "surface-container-low": "#101827", "secondary-container": "#0566d9",
+            "tertiary-fixed-dim": "#d0bcff", "surface-bright": "#31394a", "surface-container-high": "#1a2333",
+            "primary-fixed-dim": "#d2bbff", "on-primary-fixed": "#25005a", "on-secondary-container": "#e6ecff",
+            "on-error-container": "#ffdad6", "outline": "#958da1", "on-tertiary-fixed-variant": "#5516be",
+            "surface-tint": "#d2bbff", "tertiary": "#d0bcff", "outline-variant": "#4a4455",
+            "on-tertiary-fixed": "#23005c", "error-container": "#93000a", "primary-container": "#7c3aed",
+            "on-surface": "#ffffff", "inverse-on-surface": "#293041", "on-surface-variant": "#8b94ac",
+            "secondary": "#adc6ff", "tertiary-fixed": "#e9ddff", "on-secondary-fixed-variant": "#004395",
+            "surface-container-lowest": "#060e1d", "on-primary": "#ffffff", "error": "#ffb4ab",
+            "secondary-fixed": "#d8e2ff", "surface-container": "#101827", "surface": "#050816",
+            "on-primary-fixed-variant": "#5a00c6", "surface-container-highest": "#1f2937", "on-tertiary": "#ffffff",
+            "primary": "#d2bbff", "primary-fixed": "#eaddff", "surface-variant": "#1f2937",
+            "on-primary-container": "#ffffff", "inverse-surface": "#dbe2f8", "on-error": "#690005",
+            "on-background": "#ffffff", "on-secondary": "#ffffff", "surface-dim": "#050816",
+            "on-tertiary-container": "#ffffff", "secondary-fixed-dim": "#adc6ff", "inverse-primary": "#732ee4",
+            "on-secondary-fixed": "#001a42", "background": "#050816"
+          },
+          "fontFamily": {
+            "headline-lg-mobile": ["Inter"], "headline-lg": ["Inter"], "title-md": ["Inter"],
+            "headline-xl": ["Inter"], "body-sm": ["Inter"], "body-lg": ["Inter"], "label-muted": ["Inter"]
+          }
+        }
+      }
+    }
+  </script>
 </head>
-<body class="auth-body">
 
-<!-- ══ SKELETON SCREEN ══ -->
-<div id="auth-skeleton">
-  <div class="skel-top-bar"></div>
+<body
+  class="bg-[#050816] bg-gradient-to-br from-[#080d24] to-[#050816] text-[#DBE2F8] font-['Inter'] min-h-screen flex items-center justify-center p-4 md:p-8">
 
-  <div class="skel-brand">
-    <div class="auth-skel-bar skel-brand-icon"></div>
-    <div class="auth-skel-bar skel-brand-text"></div>
-  </div>
-
-  <div class="skel-card">
-    <div class="auth-skel-bar skel-title"></div>
-    <div class="auth-skel-bar skel-sub"></div>
-
-    <div class="auth-skel-bar skel-label"></div>
-    <div class="auth-skel-bar skel-input"></div>
-
-    <div class="auth-skel-bar skel-label"></div>
-    <div class="auth-skel-bar skel-input"></div>
-
-    <div class="auth-skel-bar skel-btn"></div>
-    <div class="auth-skel-bar skel-footer"></div>
-  </div>
-</div>
-
-<div class="auth-bg-particles"></div>
-
-<!-- Flash Messages -->
-<div class="flash-container">
-  {% with messages = get_flashed_messages(with_categories=true) %}
+  <div class="absolute top-4 right-4 z-50 flex flex-col gap-2 w-full max-w-sm">
+    {% with messages = get_flashed_messages(with_categories=true) %}
     {% for category, message in messages %}
-    <div class="flash flash-{{ category }}">
-      <i class="fa-solid {% if category == 'success' %}fa-circle-check{% elif category == 'danger' %}fa-circle-exclamation{% elif category == 'warning' %}fa-triangle-exclamation{% else %}fa-circle-info{% endif %}"></i>
-      <span>{{ message }}</span>
-      <button onclick="this.parentElement.remove()"><i class="fa-solid fa-xmark"></i></button>
+    <div class="px-4 py-3 rounded-xl flex items-center justify-between gap-3 shadow-lg 
+        {% if category == 'success' %}bg-emerald-500/10 border border-emerald-500/20 text-emerald-400
+        {% elif category == 'danger' %}bg-[#93000a]/20 border border-[#93000a]/30 text-[#ffb4ab]
+        {% elif category == 'warning' %}bg-yellow-500/10 border border-yellow-500/20 text-yellow-400
+        {% else %}bg-[#101827] border border-[#1f2937] text-white{% endif %}">
+      <span class="text-sm font-medium">{{ message }}</span>
+      <button onclick="this.parentElement.remove()"
+        class="text-current opacity-70 hover:opacity-100 transition-opacity">
+        <span class="material-symbols-outlined text-sm">close</span>
+      </button>
     </div>
     {% endfor %}
-  {% endwith %}
-</div>
-
-<div class="auth-wrapper">
-  <div class="auth-brand">
-    <i class="fa-solid fa-book-open"></i>
-    <span>MyLibrary</span>
+    {% endwith %}
   </div>
-  {% block content %}{% endblock %}
-</div>
 
-<script src="{{ url_for('static', filename='js/script.js') }}"></script>
-{% block extra_js %}{% endblock %}
+  <div
+    class="w-full max-w-[1200px] h-auto min-h-[600px] md:h-[800px] bg-transparent rounded-2xl overflow-hidden shadow-[0_0_50px_rgba(124,58,237,0.05)] flex flex-col md:flex-row relative">
+    <!-- Left Panel: Brand & Illustration -->
+    <div class="hidden md:flex md:w-1/2 bg-transparent p-12 flex-col justify-between relative overflow-hidden">
+      <!-- Decorative Gradient Background -->
+      <div
+        class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-[#7c3aed]/10 via-transparent to-transparent pointer-events-none">
+      </div>
+      <!-- Logo Area -->
+      <div class="flex items-center gap-3 z-10">
+        <span class="material-symbols-outlined text-4xl text-[#7c3aed]"
+          style="font-variation-settings: 'FILL' 1;">menu_book</span>
+        <span class="text-3xl font-semibold text-white tracking-tight">MyLibrary</span>
+      </div>
+      <!-- Illustration Area -->
+      <div class="flex-1 flex items-center justify-center z-10 relative mt-12 mb-12">
+        <!-- Abstract glowing circles -->
+        <div class="absolute w-[400px] h-[400px] bg-[#7c3aed]/20 rounded-full blur-[80px] -z-10"></div>
+        <img alt="Glowing digital books and futuristic library interface"
+          class="w-[350px] h-auto object-contain drop-shadow-[0_0_30px_rgba(124,58,237,0.4)] opacity-90 mix-blend-screen"
+          src="https://lh3.googleusercontent.com/aida-public/AB6AXuCrOjw7PA8nJMtV9MwtPQ5dwdQmht_loin_d7Uxatx9nomHc5geiiUsKu9FDgoXhASFBILCr9pOgXOjRsq42tvSncaLxwwwWWzeEs-Tdx7GlVUwBO6x1AaapmUCyBhKvjsAC_l6sOSzm8H2BnlxFMXRq_UomDIxoVXtzFDgXrrg5HgX_EfQZ6C4hYfTO8Q3tnD3xh6q1PjvKTcgJzDeQ4XYNmBEHTNvUqswP16v38Ze_Oswm_P58850Cr3tY2lK-o_2EOO7bNvb5gip">
+      </div>
+      <!-- Footer Text -->
+      <div class="z-10">
+        <h2 class="text-3xl font-semibold text-white mb-2 leading-tight">Digitalized.<br>Library System</h2>
+        <p class="text-xs font-medium tracking-wide text-[#8b94ac] mt-8 uppercase">© 2026 MyLibrary. All rights
+          reserved.</p>
+      </div>
+    </div>
 
-<script>
-// Hide skeleton as soon as page is interactive
-(function() {
-  function hideSkeleton() {
-    var s = document.getElementById('auth-skeleton');
-    if (s) {
-      s.classList.add('hidden');
-      setTimeout(function() { s.remove(); }, 450);
+    <!-- Right Panel -->
+    <div class="w-full md:w-1/2 bg-transparent flex items-center justify-center p-6 sm:p-12">
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+
+  <script>
+    function togglePass(inputId, btn) {
+      const el = document.getElementById(inputId);
+      const icon = btn.querySelector('span');
+      if (el.type === 'password') {
+        el.type = 'text';
+        icon.textContent = 'visibility_off';
+      } else {
+        el.type = 'password';
+        icon.textContent = 'visibility';
+      }
     }
-  }
-  if (document.readyState === 'complete' || document.readyState === 'interactive') {
-    hideSkeleton();
-  } else {
-    document.addEventListener('DOMContentLoaded', hideSkeleton);
-  }
-  // Failsafe: always remove after 3 seconds
-  setTimeout(hideSkeleton, 3000);
-})();
-</script>
-
+  </script>
 </body>
-</html>
 
+</html>

@@ -1,54 +1,228 @@
-<!--
-Copyright © Sabarna Barik 
-
-This code is open-source for **educational and non-commercial purposes only**.
-
-You may:
-- Read, study, and learn from this code.
-- Modify or experiment with it for personal learning.
-
-You may NOT:
-- Claim this code as your own.
-- Use this code in commercial projects or for profit without written permission.
-- Distribute this code as your own work.
-
-If you use or adapt this code, you **must give credit** to the original author: Sabarna Barik
-For commercial use or special permissions, contact: sabarnabarik@gmail.com
-
-# Copyright © 2026 Sabarna Barik
-# Non-commercial use only. Credit required if used.
-
-License:
-This project is open-source for learning only.
-Commercial use is prohibited.
-Credit is required if you use any part of this code.
--->
-
-{% extends 'base_auth.html' %}
-{% block title %}Pending Approval - MyLibrary{% endblock %}
-{% block content %}
-<div class="auth-card">
-  <div class="auth-card-header">
-    <div class="otp-icon pending-icon"><i class="fa-solid fa-hourglass-half"></i></div>
-    <h2>Awaiting Approval</h2>
-    <p>Your account is pending admin review</p>
-  </div>
-  <div class="pending-info">
-    <div class="pending-step">
-      <div class="step-icon done"><i class="fa-solid fa-envelope-circle-check"></i></div>
-      <div><strong>Email Verified</strong><p>OTP confirmed successfully</p></div>
+<!DOCTYPE html><html class="dark" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Pending Approval - MyLibrary</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface": "#0b1322",
+                        "secondary": "#adc6ff",
+                        "primary": "#d2bbff",
+                        "primary-container": "#7c3aed",
+                        "surface-tint": "#d2bbff",
+                        "tertiary-fixed": "#e9ddff",
+                        "surface-container-highest": "#2d3545",
+                        "surface-container": "#18202f",
+                        "surface-variant": "#2d3545",
+                        "outline": "#958da1",
+                        "surface-dim": "#0b1322",
+                        "secondary-fixed-dim": "#adc6ff",
+                        "tertiary": "#d0bcff",
+                        "surface-container-low": "#141c2b",
+                        "on-surface": "#dbe2f8",
+                        "on-tertiary-container": "#ece1ff",
+                        "on-primary-container": "#ede0ff",
+                        "secondary-container": "#0566d9",
+                        "tertiary-container": "#7645e0",
+                        "inverse-primary": "#732ee4",
+                        "surface-container-lowest": "#060e1d",
+                        "on-secondary": "#002e6a",
+                        "on-tertiary-fixed": "#23005c",
+                        "outline-variant": "#4a4455",
+                        "inverse-surface": "#dbe2f8",
+                        "on-error": "#690005",
+                        "secondary-fixed": "#d8e2ff",
+                        "on-background": "#dbe2f8",
+                        "background": "#0b1322",
+                        "on-error-container": "#ffdad6",
+                        "on-secondary-container": "#e6ecff",
+                        "on-primary": "#3f008e",
+                        "tertiary-fixed-dim": "#d0bcff",
+                        "primary-fixed-dim": "#d2bbff",
+                        "error": "#ffb4ab",
+                        "inverse-on-surface": "#293041",
+                        "surface-bright": "#31394a",
+                        "primary-fixed": "#eaddff",
+                        "on-tertiary-fixed-variant": "#5516be",
+                        "on-secondary-fixed": "#001a42",
+                        "on-primary-fixed": "#25005a",
+                        "on-primary-fixed-variant": "#5a00c6",
+                        "on-secondary-fixed-variant": "#004395",
+                        "error-container": "#93000a",
+                        "surface-container-high": "#222a3a",
+                        "on-surface-variant": "#ccc3d8",
+                        "on-tertiary": "#3c0091",
+                        "success": "#10b981",
+                        "success-bg": "rgba(16, 185, 129, 0.1)"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "2xl": "1rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "container-padding": "32px",
+                        "stack-sm": "8px",
+                        "section-gap": "24px",
+                        "stack-md": "16px",
+                        "gutter": "20px"
+                    },
+                    "fontFamily": {
+                        "title-md": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "headline-lg-mobile": ["Inter"],
+                        "headline-xl": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "label-muted": ["Inter"],
+                        "body-lg": ["Inter"],
+                        "title-sm": ["Inter"],
+                        "body-xs": ["Inter"]
+                    },
+                    "fontSize": {
+                        "title-md": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                        "title-sm": ["16px", {"lineHeight": "24px", "fontWeight": "600"}],
+                        "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "body-xs": ["12px", {"lineHeight": "16px", "fontWeight": "400"}],
+                        "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                        "headline-xl": ["40px", {"lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                        "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                        "label-muted": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "500"}],
+                        "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}]
+                    },
+                    "boxShadow": {
+                        "purple-glow": "0 0 15px rgba(124, 58, 237, 0.4)",
+                        "purple-glow-intense": "0 0 30px rgba(124, 58, 237, 0.6)"
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .stepper-line {
+            width: 2px;
+            background-color: #334155;
+            position: absolute;
+            left: 20px;
+            top: 40px;
+            bottom: -20px;
+            z-index: 0;
+        }
+        .stepper-line.active {
+            background-color: #7C3AED;
+        }
+        .step-icon-wrapper {
+            position: relative;
+            z-index: 1;
+        }
+        
+        @keyframes spin-slow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .animate-spin-slow {
+            animation: spin-slow 3s linear infinite;
+        }
+    </style>
+</head>
+<body class="bg-[#050816] bg-gradient-to-br from-[#050816] via-[#050816] to-[#0f172a] text-white min-h-screen flex items-center justify-center p-4 md:p-container-padding font-body-lg">
+  <!-- Flash Messages -->
+  <div class="absolute top-4 right-4 z-[999] flex flex-col gap-2 w-full max-w-sm">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <div class="px-4 py-3 rounded-xl flex items-center justify-between gap-3 shadow-lg 
+        {% if category == 'success' %}bg-emerald-500/10 border border-emerald-500/20 text-emerald-400
+        {% elif category == 'danger' %}bg-[#93000a]/20 border border-[#93000a]/30 text-[#ffb4ab]
+        {% elif category == 'warning' %}bg-yellow-500/10 border border-yellow-500/20 text-yellow-400
+        {% else %}bg-[#101827] border border-[#1f2937] text-white{% endif %}">
+      <span class="text-sm font-medium">{{ message }}</span>
+      <button onclick="this.parentElement.remove()"
+        class="text-current opacity-70 hover:opacity-100 transition-opacity">
+        <span class="material-symbols-outlined text-sm">close</span>
+      </button>
     </div>
-    <div class="pending-step">
-      <div class="step-icon active"><i class="fa-solid fa-spinner fa-spin"></i></div>
-      <div><strong>Admin Review</strong><p>Your account is being reviewed</p></div>
-    </div>
-    <div class="pending-step">
-      <div class="step-icon"><i class="fa-solid fa-door-open"></i></div>
-      <div><strong>Access Granted</strong><p>You'll receive an email once approved</p></div>
-    </div>
+    {% endfor %}
+    {% endwith %}
   </div>
-  <div class="auth-footer">
-    <a href="{{ url_for('logout') }}" class="btn-auth btn-outline"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
-  </div>
+
+<!-- Main Container -->
+<main class="w-full max-w-[1200px] grid grid-cols-1 md:grid-cols-2 gap-section-gap">
+<!-- Left Column: Stepper & Content -->
+<section class="bg-[#101827] rounded-2xl p-6 md:p-8 flex flex-col justify-between min-h-[500px]">
+<header class="mb-8">
+<div class="flex items-center gap-2 mb-2">
+<span class="material-symbols-outlined text-[#a78bfa]" style="font-variation-settings: 'FILL' 1;">book_4</span>
+<h1 class="font-headline-lg-mobile md:font-headline-lg text-white">MyLibrary</h1>
 </div>
-{% endblock %}
+<h2 class="font-title-md text-white mt-6">Pending Approval</h2>
+<p class="font-body-sm text-slate-400 mt-2">Your account is currently being reviewed.</p>
+</header>
+<!-- Stepper -->
+<div class="flex-1 relative pl-2">
+<!-- Step 1: Completed -->
+<div class="relative pb-10">
+<div class="stepper-line active"></div>
+<div class="flex items-start gap-4">
+<div class="step-icon-wrapper w-10 h-10 rounded-full bg-emerald-600 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-white text-xl">check</span>
+</div>
+<div class="pt-1">
+<span class="font-label-muted text-emerald-400 block mb-1">Step 1</span>
+<h3 class="font-title-sm text-white">Email Verified</h3>
+<p class="font-body-xs text-slate-400 mt-1">Your email has been successfully verified.</p>
+</div>
+</div>
+</div>
+<!-- Step 2: Active/Loading -->
+<div class="relative pb-10">
+<div class="stepper-line"></div>
+<div class="flex items-start gap-4">
+<div class="step-icon-wrapper w-10 h-10 rounded-full bg-[#1e293b] border-2 border-[#7C3AED] flex items-center justify-center shrink-0 shadow-purple-glow-intense">
+<span class="material-symbols-outlined text-[#7C3AED] animate-spin-slow">hourglass_empty</span>
+</div>
+<div class="pt-1">
+<span class="font-label-muted text-[#a78bfa] block mb-1">Step 2</span>
+<h3 class="font-title-sm text-white">Admin Review</h3>
+<p class="font-body-xs text-slate-400 mt-1">Please wait while our admin reviews your registration.</p>
+</div>
+</div>
+</div>
+<!-- Step 3: Locked -->
+<div class="relative">
+<div class="flex items-start gap-4 opacity-50">
+<div class="step-icon-wrapper w-10 h-10 rounded-full bg-[#1e293b] flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-slate-400">lock</span>
+</div>
+<div class="pt-1">
+<span class="font-label-muted text-slate-400 block mb-1">Step 3</span>
+<h3 class="font-title-sm text-slate-400">Access Granted</h3>
+<p class="font-body-xs text-slate-500 mt-1">You will get access once approved.</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Footer Action -->
+<div class="mt-8 pt-6 border-t border-[#1e293b]">
+<a href="{{ url_for('logout') }}" class="flex items-center justify-center gap-2 w-full md:w-auto px-6 py-3 rounded-lg bg-[#7C3AED] text-white shadow-purple-glow hover:bg-[#6d28d9] transition-colors duration-200">
+<span class="material-symbols-outlined text-sm">logout</span>
+<span class="font-body-sm font-medium">Logout</span>
+</a>
+</div>
+</section>
+<!-- Right Column: Illustration -->
+<section class="hidden md:flex bg-[#101827] rounded-2xl p-8 items-center justify-center relative overflow-hidden">
+<!-- Decorative Gradients -->
+<div class="absolute inset-0 bg-gradient-to-br from-[#7c3aed]/10 to-transparent"></div>
+<div class="absolute -top-24 -right-24 w-64 h-64 bg-[#7c3aed]/20 rounded-full blur-[80px]"></div>
+<div class="absolute -bottom-24 -left-24 w-64 h-64 bg-blue-600/10 rounded-full blur-[80px]"></div>
+<img alt="A stylized 3D glass hourglass illustration with glowing neon purple and blue sand flowing downwards, set against a deep dark space background. The glass reflects soft neon lighting, creating a futuristic, ethereal, and technological mood suitable for a modern digital library waiting screen." class="w-full max-w-[400px] object-contain relative z-10 mix-blend-screen opacity-90 drop-shadow-2xl" data-alt="A stylized 3D glass hourglass illustration with glowing neon purple and blue sand flowing downwards, set against a deep dark space background. The glass reflects soft neon lighting, creating a futuristic, ethereal, and technological mood suitable for a modern digital library waiting screen." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDqmnKE6V4x2KkEJ64YDyhsoBrThOWTyFE8Mk_LG7RqKaPclLeEJcSKn-Dzq3ot7SIcStYThqq0wP4fsHyp7LgD05Rz0Wh34EyDB_hclQcdZhsDKwwgQSuKKiabpp8kLRrmhYpchtzym1JG5fKBN2C1P0NdWjWs0hk5MqUj-8T4Rzhauj4WnhZHvhS5rTymBfA1eNS6yg-EQwv2Md8J7B9yfyMrtjrilYZ82YILJSG5bjJwkUd2eh_M1CQ7L2wh0K9UKGlcgAWvcNJb" style="filter: drop-shadow(0 0 40px rgba(124, 58, 237, 0.3));">
+</section>
+</main>
+</body></html>

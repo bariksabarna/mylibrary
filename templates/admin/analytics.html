@@ -1,127 +1,82 @@
-<!--
-Copyright © Sabarna Barik 
-
-This code is open-source for **educational and non-commercial purposes only**.
-
-You may:
-- Read, study, and learn from this code.
-- Modify or experiment with it for personal learning.
-
-You may NOT:
-- Claim this code as your own.
-- Use this code in commercial projects or for profit without written permission.
-- Distribute this code as your own work.
-
-If you use or adapt this code, you **must give credit** to the original author: Sabarna Barik
-For commercial use or special permissions, contact: sabarnabarik@gmail.com
-
-# Copyright © 2026 Sabarna Barik
-# Non-commercial use only. Credit required if used.
-
-License:
-This project is open-source for learning only.
-Commercial use is prohibited.
-Credit is required if you use any part of this code.
--->
-
 {% extends 'base.html' %}
 {% block title %}Analytics - MyLibrary{% endblock %}
 {% block extra_head %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 {% endblock %}
 {% block content %}
-<div class="page-container">
-  <div class="page-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+<div class="flex flex-col gap-6">
+  <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
     <div>
-      <h1><i class="fa-solid fa-chart-line"></i> Library Analytics</h1>
+      <h1 class="font-['Inter'] text-4xl text-white font-bold tracking-tight flex items-center gap-3">
+        <span class="material-symbols-outlined text-[#0566d9] text-4xl">analytics</span> Library Analytics
+      </h1>
+      <p class="font-['Inter'] text-base text-[#8b94ac] mt-1">System-wide performance and usage insights</p>
     </div>
-    <a href="{{ url_for('admin_monthly_report') }}" class="btn-primary" style="text-decoration: none;"><i class="fa-solid fa-file-pdf"></i> Monthly Report</a>
+    <a href="{{ url_for('admin_monthly_report') }}" class="bg-[#0566d9] hover:bg-[#0452b8] text-white px-5 py-2.5 rounded-xl font-['Inter'] text-sm font-semibold transition-colors flex items-center gap-2 no-underline shadow-[0_0_20px_rgba(5,102,217,0.3)] whitespace-nowrap">
+      <span class="material-symbols-outlined text-[18px]">description</span> Monthly Report
+    </a>
   </div>
 
   <!-- Summary Stats -->
-  <div class="analytics-stats">
-    <div class="astat-card glass-card">
-      <i class="fa-solid fa-users"></i>
-      <div>
-        <span class="big-num">{{ total_users }}</span>
-        <span>Total Users</span>
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+    {% for icon, label, value, color in [
+      ('group', 'Total Users', total_users, '#7c3aed'),
+      ('library_books', 'Total Books', total_books, '#10b981'),
+      ('auto_stories', 'Total Borrows', total_borrows, '#0566d9'),
+      ('monetization_on', 'Fines Collected', '₹'~total_fines, '#f59e0b')
+    ] %}
+    <div class="bg-[#101827] rounded-2xl p-5 border border-[#1f2937]/30 shadow-lg flex flex-col gap-3 hover:-translate-y-1 transition-transform duration-200 cursor-default">
+      <div class="flex items-center gap-2 text-[#8b94ac]">
+        <span class="material-symbols-outlined text-sm p-1.5 rounded-lg" style="color:{{ color }};background:{{ color }}1a;font-variation-settings:'FILL' 1">{{ icon }}</span>
+        <span class="font-['Inter'] text-[11px] uppercase font-semibold tracking-wider">{{ label }}</span>
       </div>
+      <div class="font-['Inter'] text-3xl font-bold text-white">{{ value }}</div>
     </div>
-    <div class="astat-card glass-card">
-      <i class="fa-solid fa-book-open"></i>
-      <div>
-        <span class="big-num">{{ total_books }}</span>
-        <span>Total Books</span>
-      </div>
-    </div>
-    <div class="astat-card glass-card">
-      <i class="fa-solid fa-book-open-reader"></i>
-      <div>
-        <span class="big-num">{{ total_borrows }}</span>
-        <span>Total Borrows</span>
-      </div>
-    </div>
-    <div class="astat-card glass-card">
-      <i class="fa-solid fa-coins"></i>
-      <div>
-        <span class="big-num">₹{{ total_fines }}</span>
-        <span>Total Fines Collected</span>
-      </div>
-    </div>
+    {% endfor %}
   </div>
 
   <!-- Charts Grid -->
-  <div class="charts-grid">
-    <div class="chart-card glass-card">
-      <h3><i class="fa-solid fa-chart-line"></i> Monthly Borrowing Trend</h3>
-      <div class="chart-wrap"><canvas id="monthlyChart"></canvas></div>
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+    <div class="bg-[#101827] rounded-2xl border border-[#1f2937]/30 shadow-lg p-5">
+      <h3 class="font-['Inter'] text-sm font-bold text-white flex items-center gap-2 mb-4">
+        <span class="material-symbols-outlined text-[#0566d9] text-[18px]">show_chart</span> Monthly Borrowing Trend
+      </h3>
+      <div class="relative h-56"><canvas id="monthlyChart"></canvas></div>
     </div>
-    <div class="chart-card glass-card">
-      <h3><i class="fa-solid fa-trophy"></i> Top 5 Most Borrowed Books</h3>
-      <div class="chart-wrap"><canvas id="topBooksChart"></canvas></div>
+    <div class="bg-[#101827] rounded-2xl border border-[#1f2937]/30 shadow-lg p-5">
+      <h3 class="font-['Inter'] text-sm font-bold text-white flex items-center gap-2 mb-4">
+        <span class="material-symbols-outlined text-[#f59e0b] text-[18px]">emoji_events</span> Top 5 Most Borrowed Books
+      </h3>
+      <div class="relative h-56"><canvas id="topBooksChart"></canvas></div>
     </div>
-    <div class="chart-card glass-card">
-      <h3><i class="fa-solid fa-chart-pie"></i> User Types</h3>
-      <div class="chart-wrap"><canvas id="userTypeChart"></canvas></div>
+    <div class="bg-[#101827] rounded-2xl border border-[#1f2937]/30 shadow-lg p-5">
+      <h3 class="font-['Inter'] text-sm font-bold text-white flex items-center gap-2 mb-4">
+        <span class="material-symbols-outlined text-[#7c3aed] text-[18px]">pie_chart</span> User Types
+      </h3>
+      <div class="relative h-56"><canvas id="userTypeChart"></canvas></div>
     </div>
-    <div class="chart-card glass-card">
-      <h3><i class="fa-solid fa-layer-group"></i> Books by Category</h3>
-      <div class="chart-wrap"><canvas id="categoryChart"></canvas></div>
+    <div class="bg-[#101827] rounded-2xl border border-[#1f2937]/30 shadow-lg p-5">
+      <h3 class="font-['Inter'] text-sm font-bold text-white flex items-center gap-2 mb-4">
+        <span class="material-symbols-outlined text-[#10b981] text-[18px]">layers</span> Books by Category
+      </h3>
+      <div class="relative h-56"><canvas id="categoryChart"></canvas></div>
     </div>
-    <div class="chart-card glass-card">
-      <h3><i class="fa-solid fa-circle-half-stroke"></i> Borrow Status Overview</h3>
-      <div class="chart-wrap"><canvas id="statusChart"></canvas></div>
+    <div class="bg-[#101827] rounded-2xl border border-[#1f2937]/30 shadow-lg p-5 md:col-span-2">
+      <h3 class="font-['Inter'] text-sm font-bold text-white flex items-center gap-2 mb-4">
+        <span class="material-symbols-outlined text-[#adc6ff] text-[18px]">donut_large</span> Borrow Status Overview
+      </h3>
+      <div class="relative h-56 max-w-sm mx-auto"><canvas id="statusChart"></canvas></div>
     </div>
   </div>
 </div>
 
-<style>
-.chart-wrap {
-  position: relative;
-  height: 240px;
-  max-height: 240px;
-  width: 100%;
-  overflow: hidden;
-}
-.charts-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 18px;
-  margin-bottom: 24px;
-}
-.chart-card {
-  padding: 18px;
-  overflow: hidden;
-}
-</style>
-
 <script>
 const chartDefaults = {
   maintainAspectRatio: false,
-  plugins: { legend: { labels: { color: '#cbd5e1', font: { family: 'Nunito' } } } },
+  plugins: { legend: { labels: { color: '#8b94ac', font: { family: 'Inter' } } } },
   scales: {
-    x: { grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#94a3b8' } },
-    y: { grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#94a3b8' } }
+    x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#8b94ac', font: { family: 'Inter', size: 11 } } },
+    y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#8b94ac', font: { family: 'Inter', size: 11 } } }
   }
 };
 const horizontalBarDefaults = {
@@ -129,54 +84,45 @@ const horizontalBarDefaults = {
   indexAxis: 'y',
   plugins: { legend: { display: false } },
   scales: {
-    x: { grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#94a3b8' } },
-    y: { grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#94a3b8' } }
+    x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#8b94ac', font: { family: 'Inter', size: 11 } } },
+    y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#8b94ac', font: { family: 'Inter', size: 11 } } }
   }
 };
-const noAxes = { 
+const noAxes = {
   maintainAspectRatio: false,
-  plugins: { legend: { labels: { color: '#cbd5e1', font: { family: 'Nunito' } } } } 
+  plugins: { legend: { labels: { color: '#8b94ac', font: { family: 'Inter' } } } }
 };
-const COLORS = ['#00d4aa','#7c3aed','#3b82f6','#f59e0b','#ef4444','#10b981','#8b5cf6'];
+const COLORS = ['#7c3aed','#10b981','#0566d9','#f59e0b','#ffb4ab','#adc6ff','#d2bbff'];
 
 fetch('/admin/analytics-data').then(r=>r.json()).then(d => {
-  // Monthly
   new Chart(document.getElementById('monthlyChart'), {
     type:'line', data:{
       labels: d.monthly.labels,
-      datasets:[{ label:'Borrows', data:d.monthly.data, borderColor:'#00d4aa', backgroundColor:'rgba(0,212,170,0.1)', fill:true, tension:0.4, pointBackgroundColor:'#00d4aa' }]
+      datasets:[{ label:'Borrows', data:d.monthly.data, borderColor:'#0566d9', backgroundColor:'rgba(5,102,217,0.12)', fill:true, tension:0.4, pointBackgroundColor:'#0566d9', pointRadius:4 }]
     }, options:chartDefaults
   });
-
-  // Top Books
   new Chart(document.getElementById('topBooksChart'), {
     type:'bar', data:{
       labels: d.top_books.labels,
       datasets:[{ label:'Times Borrowed', data:d.top_books.data, backgroundColor: COLORS.map(c=>c+'99'), borderColor:COLORS, borderWidth:2, borderRadius:6 }]
     }, options:chartDefaults
   });
-
-  // User Types
   new Chart(document.getElementById('userTypeChart'), {
     type:'bar', data:{
       labels:['Students','Teachers'],
-      datasets:[{ label:'Users', data:[d.user_types.students, d.user_types.teachers], backgroundColor:['#00d4aa99','#7c3aed99'], borderColor:['#00d4aa','#7c3aed'], borderWidth:2, borderRadius:6 }]
+      datasets:[{ label:'Users', data:[d.user_types.students, d.user_types.teachers], backgroundColor:['#7c3aed99','#10b98199'], borderColor:['#7c3aed','#10b981'], borderWidth:2, borderRadius:6 }]
     }, options:chartDefaults
   });
-
-  // Categories (Horizontal Bar)
   new Chart(document.getElementById('categoryChart'), {
     type:'bar', data:{
       labels: d.categories.labels,
       datasets:[{ label:'Books', data:d.categories.data, backgroundColor: d.categories.labels.map((_,i)=>COLORS[i%COLORS.length]+'99'), borderColor: d.categories.labels.map((_,i)=>COLORS[i%COLORS.length]), borderWidth:2, borderRadius:4 }]
     }, options:horizontalBarDefaults
   });
-
-  // Status
   new Chart(document.getElementById('statusChart'), {
     type:'doughnut', data:{
       labels:['Issued','Returned','Pending'],
-      datasets:[{ data:[d.borrow_status.issued, d.borrow_status.returned, d.borrow_status.pending], backgroundColor:['#3b82f699','#00d4aa99','#f59e0b99'], borderColor:['#3b82f6','#00d4aa','#f59e0b'], borderWidth:2 }]
+      datasets:[{ data:[d.borrow_status.issued, d.borrow_status.returned, d.borrow_status.pending], backgroundColor:['#0566d999','#10b98199','#f59e0b99'], borderColor:['#0566d9','#10b981','#f59e0b'], borderWidth:2 }]
     }, options:noAxes
   });
 }).catch(e => console.error('Analytics data error:', e));

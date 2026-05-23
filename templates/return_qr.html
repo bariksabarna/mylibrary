@@ -1,72 +1,154 @@
-<!--
-Copyright © Sabarna Barik 
-
-This code is open-source for **educational and non-commercial purposes only**.
-
-You may:
-- Read, study, and learn from this code.
-- Modify or experiment with it for personal learning.
-
-You may NOT:
-- Claim this code as your own.
-- Use this code in commercial projects or for profit without written permission.
-- Distribute this code as your own work.
-
-If you use or adapt this code, you **must give credit** to the original author: Sabarna Barik
-For commercial use or special permissions, contact: sabarnabarik@gmail.com
-
-# Copyright © 2026 Sabarna Barik
-# Non-commercial use only. Credit required if used.
-
-License:
-This project is open-source for learning only.
-Commercial use is prohibited.
-Credit is required if you use any part of this code.
--->
-
 {% extends 'base.html' %}
-{% block title %}Return QR - MyLibrary{% endblock %}
+{% block title %}Return QR | MyLibrary{% endblock %}
+
+{% block extra_head %}
+<style>
+    .glass-card {
+        background: rgba(24, 32, 47, 0.6);
+        backdrop-filter: blur(16px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .qr-glow {
+        box-shadow: 0 0 40px rgba(45, 212, 191, 0.15);
+    }
+    .luminous-accent {
+        position: absolute;
+        width: 300px;
+        height: 300px;
+        background: radial-gradient(circle, rgba(45, 212, 191, 0.08) 0%, transparent 70%);
+        filter: blur(40px);
+        z-index: -1;
+    }
+    .animate-scan {
+        position: relative;
+        overflow: hidden;
+    }
+    .animate-scan::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 2px;
+        background: #2dd4bf;
+        box-shadow: 0 0 15px #2dd4bf;
+        animation: scan 3s linear infinite;
+    }
+    @keyframes scan {
+        0% { top: 0%; }
+        50% { top: 100%; }
+        100% { top: 0%; }
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="page-container">
-  <div class="qr-page glass-card">
-    <div class="qr-header">
-      <div class="qr-icon-wrap warning"><i class="fa-solid fa-rotate-left"></i></div>
-      <h2>Return QR Code</h2>
-      <p>Show this code to the librarian to return your book</p>
+<main class="flex-grow pt-10 pb-24 px-container-padding max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-gutter relative">
+    <div class="luminous-accent top-20 left-1/4 pointer-events-none"></div>
+    <div class="luminous-accent bottom-20 right-1/4 pointer-events-none"></div>
+    
+    <!-- Back Navigation -->
+    <div class="col-span-12 mb-6">
+        <a href="{{ url_for('my_borrows') }}" class="inline-flex items-center gap-2 text-on-surface-variant hover:text-primary transition-all group no-underline">
+            <span class="material-symbols-outlined group-hover:-translate-x-1 transition-transform">arrow_back</span>
+            <span class="font-title-md text-title-md">Back to My Borrows</span>
+        </a>
     </div>
-    <div class="qr-content">
-      <div class="qr-book-info">
-        {% if book.get('cover_url') %}
-          <img src="{{ book.cover_url }}" alt="Cover" class="qr-book-cover">
-        {% endif %}
-        <div>
-          <h3>{{ book.get('title','') }}</h3>
-          <p>{{ book.get('author','') }}</p>
+
+    <!-- Left Column: Details -->
+    <div class="col-span-12 lg:col-span-7 flex flex-col gap-section-gap">
+        <div class="glass-card rounded-xl p-8 shadow-lg">
+            <div class="flex items-start justify-between mb-8 gap-4">
+                <div>
+                    <span class="inline-flex items-center gap-2 px-3 py-1 bg-[#2dd4bf]/10 text-[#2dd4bf] rounded-full font-label-muted text-label-muted mb-4 border border-[#2dd4bf]/20">
+                        <span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">assignment_return</span>
+                        RETURN PENDING
+                    </span>
+                    <h1 class="font-headline-xl text-headline-xl mb-2 text-on-surface">{{ book.get('title','') }}</h1>
+                    <p class="font-body-lg text-body-lg text-on-surface-variant">by {{ book.get('author','') }}</p>
+                    <p class="font-label-muted text-label-muted text-primary mt-4">TOKEN: {{ borrow.return_token }}</p>
+                </div>
+                <div class="w-24 h-36 rounded-lg overflow-hidden shadow-lg border border-outline-variant/30 shrink-0 bg-[#060e1d]">
+                    {% if book.get('cover_url') %}
+                        <img class="w-full h-full object-cover" src="{{ book.cover_url }}" alt="Cover">
+                    {% else %}
+                        <div class="w-full h-full flex items-center justify-center text-[#958da1]">
+                            <span class="material-symbols-outlined text-[48px] opacity-20">book</span>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-stack-md pt-8 border-t border-outline-variant/20">
+                <div>
+                    <p class="font-label-muted text-label-muted text-[#958da1] mb-1 uppercase">Borrowed On</p>
+                    <p class="font-title-md text-title-md text-on-surface">{{ fmt_date(borrow.borrow_date) if borrow.borrow_date else 'N/A' }}</p>
+                </div>
+                <div>
+                    <p class="font-label-muted text-label-muted text-[#958da1] mb-1 uppercase">Due Date</p>
+                    <p class="font-title-md text-title-md {% if current_fine > 0 %}text-error{% else %}text-on-surface{% endif %}">{{ fmt_date(borrow.due_date) }}</p>
+                </div>
+                
+                <div class="col-span-2 mt-4 p-4 rounded-lg {% if current_fine > 0 %}bg-error/10 border-error/20{% else %}bg-[#141c2b] border-[#4a4455]/30{% endif %} border">
+                    <div class="flex items-start gap-3">
+                        <span class="material-symbols-outlined {% if current_fine > 0 %}text-error{% else %}text-[#2dd4bf]{% endif %}">
+                            {% if current_fine > 0 %}warning{% else %}info{% endif %}
+                        </span>
+                        <div>
+                            {% if current_fine > 0 %}
+                                <p class="font-title-md text-title-md text-error">Overdue Fine: ₹{{ current_fine }}</p>
+                                <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Please pay the fine at the counter during return.</p>
+                            {% else %}
+                                <p class="font-body-sm text-body-sm text-on-surface-variant">
+                                    Please present the QR code to the librarian to complete the return process. No fines due.
+                                </p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
-      </div>
-      <div class="qr-image-wrap">
-        <img src="data:image/png;base64,{{ qr_data }}" alt="Return QR" class="qr-image">
-      </div>
-      <div class="qr-token">
-        <span>Return Token:</span>
-        <code>{{ borrow.return_token }}</code>
-      </div>
-      {% if current_fine > 0 %}
-      <div class="fine-alert">
-        <i class="fa-solid fa-triangle-exclamation"></i>
-        <div>
-          <strong>Overdue Fine: ₹{{ current_fine }}</strong>
-          <p>Due date was {{ fmt_date(borrow.due_date) }}</p>
-        </div>
-      </div>
-      {% else %}
-      <div class="no-fine-alert">
-        <i class="fa-solid fa-circle-check"></i>
-        <span>No fine — returned on time!</span>
-      </div>
-      {% endif %}
     </div>
-    <a href="{{ url_for('my_borrows') }}" class="btn-outline"><i class="fa-solid fa-arrow-left"></i> My Borrows</a>
-  </div>
-</div>
+
+    <!-- Right Column: QR Code -->
+    <div class="col-span-12 lg:col-span-5">
+        <div class="glass-card rounded-xl p-10 flex flex-col items-center text-center sticky top-32">
+            <div class="relative mb-8 p-4 bg-white rounded-2xl qr-glow">
+                <img src="data:image/png;base64,{{ qr_data }}" alt="Return QR Code" class="w-60 h-60 object-contain">
+            </div>
+            <h3 class="font-headline-lg text-headline-lg-mobile text-[#2dd4bf] mb-2">Scan to Return</h3>
+            <p class="font-body-sm text-body-sm text-on-surface-variant mb-8 px-4" id="expireText">
+                This code is unique to your current return session for '{{ book.get('title','') }}'. Expires in <span id="countdown">15:00</span>.
+            </p>
+            
+            <div class="mt-4 flex items-center gap-2 text-[#958da1]">
+                <span class="w-2 h-2 rounded-full bg-[#2dd4bf] animate-pulse"></span>
+                <span class="font-label-muted text-label-muted">Ready to scan...</span>
+            </div>
+        </div>
+    </div>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Simple Countdown logic for "Session expires"
+    let seconds = 900; // 15 mins
+    const countdownTimer = setInterval(() => {
+        seconds--;
+        if (seconds <= 0) {
+            clearInterval(countdownTimer);
+            document.getElementById('countdown').innerText = "EXPIRED";
+            document.getElementById('countdown').style.color = 'var(--error)';
+            return;
+        }
+        
+        const mins = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        const timeString = `${mins}:${secs.toString().padStart(2, '0')}`;
+        
+        document.getElementById('countdown').innerText = timeString;
+    }, 1000);
+</script>
 {% endblock %}

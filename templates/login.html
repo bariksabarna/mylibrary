@@ -1,56 +1,211 @@
-<!--
-Copyright © Sabarna Barik 
-
-This code is open-source for **educational and non-commercial purposes only**.
-
-You may:
-- Read, study, and learn from this code.
-- Modify or experiment with it for personal learning.
-
-You may NOT:
-- Claim this code as your own.
-- Use this code in commercial projects or for profit without written permission.
-- Distribute this code as your own work.
-
-If you use or adapt this code, you **must give credit** to the original author: Sabarna Barik
-For commercial use or special permissions, contact: sabarnabarik@gmail.com
-
-# Copyright © 2026 Sabarna Barik
-# Non-commercial use only. Credit required if used.
-
-License:
-This project is open-source for learning only.
-Commercial use is prohibited.
-Credit is required if you use any part of this code.
--->
-
-{% extends 'base_auth.html' %}
-{% block title %}Login - MyLibrary{% endblock %}
-{% block content %}
-<div class="auth-card">
-  <div class="auth-card-header">
-    <h2>Welcome Back</h2>
-    <p>Sign in to your library account</p>
+<!DOCTYPE html><html class="dark" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>MyLibrary - Login</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface": "#0b1322",
+                        "secondary": "#adc6ff",
+                        "primary": "#d2bbff",
+                        "primary-container": "#7c3aed",
+                        "surface-tint": "#d2bbff",
+                        "tertiary-fixed": "#e9ddff",
+                        "surface-container-highest": "#2d3545",
+                        "surface-container": "#18202f",
+                        "surface-variant": "#2d3545",
+                        "outline": "#958da1",
+                        "surface-dim": "#0b1322",
+                        "secondary-fixed-dim": "#adc6ff",
+                        "tertiary": "#d0bcff",
+                        "surface-container-low": "#141c2b",
+                        "on-surface": "#dbe2f8",
+                        "on-tertiary-container": "#ece1ff",
+                        "on-primary-container": "#ede0ff",
+                        "secondary-container": "#0566d9",
+                        "tertiary-container": "#7645e0",
+                        "inverse-primary": "#732ee4",
+                        "surface-container-lowest": "#060e1d",
+                        "on-secondary": "#002e6a",
+                        "on-tertiary-fixed": "#23005c",
+                        "outline-variant": "#4a4455",
+                        "inverse-surface": "#dbe2f8",
+                        "on-error": "#690005",
+                        "secondary-fixed": "#d8e2ff",
+                        "on-background": "#dbe2f8",
+                        "background": "#0b1322",
+                        "on-error-container": "#ffdad6",
+                        "on-secondary-container": "#e6ecff",
+                        "on-primary": "#3f008e",
+                        "tertiary-fixed-dim": "#d0bcff",
+                        "primary-fixed-dim": "#d2bbff",
+                        "error": "#ffb4ab",
+                        "inverse-on-surface": "#293041",
+                        "surface-bright": "#31394a",
+                        "primary-fixed": "#eaddff",
+                        "on-tertiary-fixed-variant": "#5516be",
+                        "on-secondary-fixed": "#001a42",
+                        "on-primary-fixed": "#25005a",
+                        "on-primary-fixed-variant": "#5a00c6",
+                        "on-secondary-fixed-variant": "#004395",
+                        "error-container": "#93000a",
+                        "surface-container-high": "#222a3a",
+                        "on-surface-variant": "#ccc3d8",
+                        "on-tertiary": "#3c0091"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "2xl": "1rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "container-padding": "32px",
+                        "stack-sm": "8px",
+                        "section-gap": "24px",
+                        "stack-md": "16px",
+                        "gutter": "20px"
+                    },
+                    "fontFamily": {
+                        "title-md": ["Inter", "sans-serif"],
+                        "body-sm": ["Inter", "sans-serif"],
+                        "headline-lg-mobile": ["Inter", "sans-serif"],
+                        "headline-xl": ["Inter", "sans-serif"],
+                        "headline-lg": ["Inter", "sans-serif"],
+                        "label-muted": ["Inter", "sans-serif"],
+                        "body-lg": ["Inter", "sans-serif"]
+                    },
+                    "fontSize": {
+                        "title-md": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+                        "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "headline-lg-mobile": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+                        "headline-xl": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+                        "label-muted": ["12px", { "lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "500" }],
+                        "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }]
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-[#050816] bg-gradient-to-br from-[#080d24] to-[#050816] text-[#DBE2F8] font-body-sm min-h-screen flex items-center justify-center p-4 md:p-8">
+  <div class="absolute top-4 right-4 z-50 flex flex-col gap-2 w-full max-w-sm">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <div class="px-4 py-3 rounded-xl flex items-center justify-between gap-3 shadow-lg 
+        {% if category == 'success' %}bg-emerald-500/10 border border-emerald-500/20 text-emerald-400
+        {% elif category == 'danger' %}bg-[#93000a]/20 border border-[#93000a]/30 text-[#ffb4ab]
+        {% elif category == 'warning' %}bg-yellow-500/10 border border-yellow-500/20 text-yellow-400
+        {% else %}bg-[#101827] border border-[#1f2937] text-white{% endif %}">
+      <span class="text-sm font-medium">{{ message }}</span>
+      <button onclick="this.parentElement.remove()"
+        class="text-current opacity-70 hover:opacity-100 transition-opacity">
+        <span class="material-symbols-outlined text-sm">close</span>
+      </button>
+    </div>
+    {% endfor %}
+    {% endwith %}
   </div>
-  <form method="POST" action="{{ url_for('login') }}" class="auth-form">
-    <div class="form-group">
-      <label><i class="fa-solid fa-envelope"></i> Email Address</label>
-      <input type="email" name="email" placeholder="your@email.com" required autocomplete="email">
-    </div>
-    <div class="form-group">
-      <label><i class="fa-solid fa-lock"></i> Password</label>
-      <div class="input-icon-r">
-        <input type="password" name="password" id="loginPass" placeholder="Enter your password" required autocomplete="current-password">
-        <button type="button" class="eye-btn" onclick="togglePass('loginPass',this)"><i class="fa-solid fa-eye"></i></button>
-      </div>
-    </div>
-    <div class="form-options">
-      <a href="{{ url_for('forgot_password') }}" class="link-muted">Forgot password?</a>
-    </div>
-    <button type="submit" class="btn-auth"><i class="fa-solid fa-right-to-bracket"></i> Sign In</button>
-  </form>
-  <div class="auth-footer">
-    <p>Don't have an account? <a href="{{ url_for('register') }}">Register here</a></p>
-  </div>
+
+<div class="w-full max-w-[1200px] h-[800px] bg-transparent rounded-2xl overflow-hidden shadow-[0_0_50px_rgba(124,58,237,0.05)] flex flex-col md:flex-row relative">
+<!-- Left Panel: Brand & Illustration -->
+<div class="hidden md:flex md:w-1/2 bg-transparent p-12 flex-col justify-between relative overflow-hidden">
+<!-- Decorative Gradient Background -->
+<div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-primary-container/10 via-transparent to-transparent pointer-events-none"></div>
+<!-- Logo Area -->
+<div class="flex items-center gap-3 z-10">
+<span class="material-symbols-outlined text-4xl text-primary" style="font-variation-settings: 'FILL' 1;">menu_book</span>
+<span class="font-headline-lg text-white tracking-tight">MyLibrary</span>
 </div>
-{% endblock %}
+<!-- Illustration Area -->
+<div class="flex-1 flex items-center justify-center z-10 relative mt-12 mb-12">
+<!-- Abstract glowing circles -->
+<div class="absolute w-[400px] h-[400px] bg-primary-container/20 rounded-full blur-[80px] -z-10"></div>
+<img alt="Glowing digital books and futuristic library interface" class="w-[350px] h-auto object-contain drop-shadow-[0_0_30px_rgba(124,58,237,0.4)] opacity-90 mix-blend-screen" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCrOjw7PA8nJMtV9MwtPQ5dwdQmht_loin_d7Uxatx9nomHc5geiiUsKu9FDgoXhASFBILCr9pOgXOjRsq42tvSncaLxwwwWWzeEs-Tdx7GlVUwBO6x1AaapmUCyBhKvjsAC_l6sOSzm8H2BnlxFMXRq_UomDIxoVXtzFDgXrrg5HgX_EfQZ6C4hYfTO8Q3tnD3xh6q1PjvKTcgJzDeQ4XYNmBEHTNvUqswP16v38Ze_Oswm_P58850Cr3tY2lK-o_2EOO7bNvb5gip">
+</div>
+<!-- Footer Text -->
+<div class="z-10">
+<h2 class="font-headline-lg text-white mb-2">Access knowledge.<br>Anywhere. Anytime.</h2>
+<p class="font-label-muted text-label-muted text-[#8E9DB8] mt-8">© 2026 MyLibrary. All rights reserved.</p>
+</div>
+</div>
+<!-- Right Panel: Login Form -->
+<div class="w-full md:w-1/2 bg-transparent flex items-center justify-center p-6 sm:p-12">
+<!-- Form Card -->
+<div class="w-full max-w-[420px] bg-[#101827] rounded-2xl p-8 sm:p-10 shadow-[0_8px_32px_rgba(0,0,0,0.6)] relative group transition-all duration-300 hover:-translate-y-1 hover:bg-[#151D2F]">
+<!-- Subtle top glow on card -->
+<div class="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-[#7C3AED] to-transparent rounded-t-2xl opacity-50"></div>
+<div class="mb-8">
+<h1 class="font-headline-lg-mobile text-white mb-2">Welcome back! 👋</h1>
+<p class="font-body-sm text-[#8E9DB8]">Sign in to continue to MyLibrary</p>
+</div>
+<form action="{{ url_for('login') }}" class="space-y-6" method="POST">
+<!-- Email Input -->
+<div class="space-y-2">
+<label class="font-body-sm text-[#DBE2F8] block" for="email">Email</label>
+<div class="relative group/input">
+<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#8E9DB8] group-focus-within/input:text-[#7C3AED] transition-colors">
+<span class="material-symbols-outlined text-[20px]">mail</span>
+</div>
+<input class="w-full bg-[#0B1220] border border-[#1B2333] rounded-xl py-3 pl-10 pr-4 text-white placeholder-[#8E9DB8]/50 focus:outline-none focus:border-[#7C3AED] focus:ring-1 focus:ring-[#7C3AED] transition-all duration-200 shadow-inner" id="email" name="email" placeholder="Enter your email" required="" type="email">
+</div>
+</div>
+<!-- Password Input -->
+<div class="space-y-2">
+<label class="font-body-sm text-[#DBE2F8] block" for="password">Password</label>
+<div class="relative group/input">
+<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#8E9DB8] group-focus-within/input:text-[#7C3AED] transition-colors">
+<span class="material-symbols-outlined text-[20px]">lock</span>
+</div>
+<input class="w-full bg-[#0B1220] border border-[#1B2333] rounded-xl py-3 pl-10 pr-10 text-white placeholder-[#8E9DB8]/50 focus:outline-none focus:border-[#7C3AED] focus:ring-1 focus:ring-[#7C3AED] transition-all duration-200 shadow-inner" id="password" name="password" placeholder="Enter your password" required="" type="password">
+<button aria-label="Toggle password visibility" onclick="togglePass('password', this)" class="absolute inset-y-0 right-0 pr-3 flex items-center text-[#8E9DB8] hover:text-[#7C3AED] transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px]">visibility</span>
+</button>
+</div>
+</div>
+<!-- Forgot Password Link -->
+<div class="flex justify-start">
+<a class="font-body-sm text-[#7C3AED] hover:text-[#9F67FF] transition-colors" href="{{ url_for('forgot_password') }}">Forgot password?</a>
+</div>
+<!-- Submit Button -->
+<button class="w-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-body-lg text-body-lg font-medium py-3 rounded-xl transition-all duration-200 hover:scale-[1.02] shadow-[0_0_15px_rgba(124,58,237,0.4)] hover:shadow-[0_0_25px_rgba(124,58,237,0.6)] active:scale-[0.98]" type="submit">
+                        Sign In
+                    </button>
+</form>
+<!-- Sign Up Link -->
+<div class="mt-8 text-center">
+<p class="font-body-sm text-[#8E9DB8]">
+                        Don't have an account? 
+                        <a class="text-[#7C3AED] hover:text-[#9F67FF] transition-colors font-medium ml-1" href="{{ url_for('register') }}">Register</a>
+</p>
+</div>
+</div>
+</div>
+</div>
+<script>
+function togglePass(inputId, btn) {
+    const el = document.getElementById(inputId);
+    const icon = btn.querySelector('span');
+    if (el.type === 'password') {
+    el.type = 'text';
+    icon.textContent = 'visibility_off';
+    } else {
+    el.type = 'password';
+    icon.textContent = 'visibility';
+    }
+}
+</script>
+</body></html>

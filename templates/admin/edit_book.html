@@ -1,74 +1,65 @@
-<!--
-Copyright © Sabarna Barik 
-
-This code is open-source for **educational and non-commercial purposes only**.
-
-You may:
-- Read, study, and learn from this code.
-- Modify or experiment with it for personal learning.
-
-You may NOT:
-- Claim this code as your own.
-- Use this code in commercial projects or for profit without written permission.
-- Distribute this code as your own work.
-
-If you use or adapt this code, you **must give credit** to the original author: Sabarna Barik
-For commercial use or special permissions, contact: sabarnabarik@gmail.com
-
-# Copyright © 2026 Sabarna Barik
-# Non-commercial use only. Credit required if used.
-
-License:
-This project is open-source for learning only.
-Commercial use is prohibited.
-Credit is required if you use any part of this code.
--->
-
 {% extends 'base.html' %}
 {% block title %}Edit Book — MyLibrary{% endblock %}
 {% block content %}
-<div class="page-container">
-  <a href="{{ url_for('admin_books') }}" class="back-link"><i class="fa-solid fa-arrow-left"></i> Back</a>
-  <div class="page-header"><h1><i class="fa-solid fa-pen"></i> Edit Book</h1></div>
-  <div class="glass-card form-card" style="max-width:700px;">
-    <form method="POST" enctype="multipart/form-data" class="book-form">
+<div class="flex flex-col gap-6 max-w-2xl mx-auto">
+
+  <div>
+    <a href="{{ url_for('admin_books') }}" class="font-['Inter'] text-sm text-[#8b94ac] hover:text-white flex items-center gap-1.5 transition-colors no-underline w-fit mb-3">
+      <span class="material-symbols-outlined text-[18px]">arrow_back</span> Back to Books
+    </a>
+    <h1 class="font-['Inter'] text-4xl text-white font-bold tracking-tight flex items-center gap-3">
+      <span class="material-symbols-outlined text-[#0566d9] text-4xl">edit</span> Edit Book
+    </h1>
+  </div>
+
+  <div class="bg-[#101827] rounded-2xl border border-[#1f2937]/30 shadow-lg p-6">
+    <form method="POST" enctype="multipart/form-data" class="flex flex-col gap-5">
 
       <!-- Cover Upload -->
-      <div class="cover-upload-area" id="coverUploadArea" onclick="document.getElementById('coverInput').click()">
+      <div id="coverUploadArea" onclick="document.getElementById('coverInput').click()"
+        class="w-full h-48 border-2 border-dashed border-[#7c3aed]/30 hover:border-[#7c3aed]/60 rounded-2xl cursor-pointer overflow-hidden relative bg-[#7c3aed]/5 hover:bg-[#7c3aed]/10 transition-all flex items-center justify-center group">
         {% if book.get('cover_url') %}
-          <img id="coverImg" src="{{ book.cover_url }}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:12px;">
-          <div id="coverPreview" style="display:none;"></div>
+          <img id="coverImg" src="{{ book.cover_url }}" alt="" class="absolute inset-0 w-full h-full object-cover rounded-2xl">
+          <div id="coverPreview" class="hidden"></div>
         {% else %}
-          <div id="coverPreview" class="cover-preview-empty">
-            <i class="fa-solid fa-cloud-arrow-up"></i>
-            <p>Click to upload new cover</p>
-            <small>Auto-converts to AVIF · Uploaded to Cloudinary</small>
+          <div id="coverPreview" class="flex flex-col items-center gap-2 text-[#8b94ac] pointer-events-none">
+            <span class="material-symbols-outlined text-[40px] text-[#7c3aed]/50">cloud_upload</span>
+            <p class="font-['Inter'] text-sm font-bold text-white">Click to upload new cover</p>
+            <small class="font-['Inter'] text-xs text-[#7c3aed]/70">Auto-converts to AVIF · Uploaded to Cloudinary</small>
           </div>
-          <img id="coverImg" src="" style="display:none;width:100%;height:100%;object-fit:cover;border-radius:12px;">
+          <img id="coverImg" src="" alt="" class="hidden absolute inset-0 w-full h-full object-cover rounded-2xl">
         {% endif %}
-        <input type="file" id="coverInput" name="cover_image" accept="image/*" style="display:none;" onchange="previewCover(this)">
-        <div class="cover-edit-overlay"><i class="fa-solid fa-camera"></i> Change Cover</div>
+        <!-- Hover overlay -->
+        <div class="absolute inset-0 bg-black/50 flex items-center justify-center gap-2 text-white font-semibold opacity-0 group-hover:opacity-100 transition-opacity font-['Inter'] text-sm pointer-events-none">
+          <span class="material-symbols-outlined text-[20px]">photo_camera</span> Change Cover
+        </div>
+        <input type="file" id="coverInput" name="cover_image" accept="image/*" class="hidden" onchange="previewCover(this)">
       </div>
 
-      <div class="form-row">
-        <div class="form-group">
-          <label><i class="fa-solid fa-book"></i> Book Title *</label>
-          <input type="text" name="title" value="{{ book.title }}" required>
+      <!-- Title & Author -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="flex flex-col gap-1.5">
+          <label class="font-['Inter'] text-[10px] uppercase font-bold tracking-wider text-[#8b94ac]">Book Title *</label>
+          <input type="text" name="title" value="{{ book.title }}" required
+            class="bg-[#050816] border border-[#1f2937] rounded-xl py-2.5 px-4 text-white focus:outline-none focus:border-[#0566d9] transition-all font-['Inter'] text-sm">
         </div>
-        <div class="form-group">
-          <label><i class="fa-solid fa-user-pen"></i> Author</label>
-          <input type="text" name="author" value="{{ book.author or '' }}">
+        <div class="flex flex-col gap-1.5">
+          <label class="font-['Inter'] text-[10px] uppercase font-bold tracking-wider text-[#8b94ac]">Author</label>
+          <input type="text" name="author" value="{{ book.author or '' }}"
+            class="bg-[#050816] border border-[#1f2937] rounded-xl py-2.5 px-4 text-white focus:outline-none focus:border-[#0566d9] transition-all font-['Inter'] text-sm">
         </div>
       </div>
 
-      <div class="form-row">
-        <div class="form-group">
-          <label><i class="fa-solid fa-graduation-cap"></i> Trade / Branch</label>
-          <input type="text" name="trade" value="{{ book.trade or '' }}">
+      <!-- Trade & Semester -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="flex flex-col gap-1.5">
+          <label class="font-['Inter'] text-[10px] uppercase font-bold tracking-wider text-[#8b94ac]">Trade / Branch</label>
+          <input type="text" name="trade" value="{{ book.trade or '' }}"
+            class="bg-[#050816] border border-[#1f2937] rounded-xl py-2.5 px-4 text-white focus:outline-none focus:border-[#0566d9] transition-all font-['Inter'] text-sm">
         </div>
-        <div class="form-group">
-          <label><i class="fa-solid fa-layer-group"></i> Semester</label>
-          <select name="semester">
+        <div class="flex flex-col gap-1.5">
+          <label class="font-['Inter'] text-[10px] uppercase font-bold tracking-wider text-[#8b94ac]">Semester</label>
+          <select name="semester" class="bg-[#050816] border border-[#1f2937] rounded-xl py-2.5 px-4 text-white focus:outline-none focus:border-[#0566d9] transition-all font-['Inter'] text-sm cursor-pointer">
             <option value="">Not Applicable</option>
             {% for s in ['1','2','3','4','5','6'] %}
             <option value="{{ s }}" {% if book.semester==s %}selected{% endif %}>Semester {{ s }}</option>
@@ -77,50 +68,41 @@ Credit is required if you use any part of this code.
         </div>
       </div>
 
-      <div class="form-group">
-        <label><i class="fa-solid fa-align-left"></i> Description</label>
-        <textarea name="description" rows="3">{{ book.description or '' }}</textarea>
+      <!-- Description -->
+      <div class="flex flex-col gap-1.5">
+        <label class="font-['Inter'] text-[10px] uppercase font-bold tracking-wider text-[#8b94ac]">Description</label>
+        <textarea name="description" rows="3"
+          class="bg-[#050816] border border-[#1f2937] rounded-xl py-2.5 px-4 text-white focus:outline-none focus:border-[#0566d9] transition-all font-['Inter'] text-sm resize-y">{{ book.description or '' }}</textarea>
       </div>
 
-      <div class="form-group">
-        <label><i class="fa-solid fa-copy"></i> Total Copies</label>
-        <input type="number" name="total_quantity" min="0" value="{{ book.total_quantity }}" style="max-width:160px;">
-        <small class="text-muted" style="margin-top:4px;display:block;">Currently available: {{ book.available_quantity }}</small>
+      <!-- Copies -->
+      <div class="flex flex-col gap-1.5">
+        <label class="font-['Inter'] text-[10px] uppercase font-bold tracking-wider text-[#8b94ac]">Total Copies</label>
+        <input type="number" name="total_quantity" min="0" value="{{ book.get('total_quantity', 0) }}"
+          class="bg-[#050816] border border-[#1f2937] rounded-xl py-2.5 px-4 text-white focus:outline-none focus:border-[#0566d9] transition-all font-['Inter'] text-sm max-w-[160px]">
+        <span class="font-['Inter'] text-xs text-[#8b94ac] mt-0.5">Currently available: <strong class="text-white">{{ book.get('available_quantity', 0) }}</strong></span>
       </div>
 
-      <div class="form-actions">
-        <button type="submit" class="btn-primary btn-lg"><i class="fa-solid fa-save"></i> Save Changes</button>
-        <a href="{{ url_for('admin_books') }}" class="btn-outline btn-lg">Cancel</a>
+      <!-- Actions -->
+      <div class="flex gap-3 pt-2">
+        <button type="submit" class="bg-[#0566d9] hover:bg-[#0452b8] text-white px-7 py-3 rounded-xl font-['Inter'] text-sm font-semibold transition-all shadow-[0_0_20px_rgba(5,102,217,0.3)] flex items-center gap-2 border-none cursor-pointer">
+          <span class="material-symbols-outlined text-[18px]">save</span> Save Changes
+        </button>
+        <a href="{{ url_for('admin_books') }}" class="bg-[#1f2937] hover:bg-[#1a2333] text-white px-6 py-3 rounded-xl font-['Inter'] text-sm font-semibold transition-colors no-underline border border-[#1f2937]">Cancel</a>
       </div>
     </form>
   </div>
 </div>
 
-<style>
-.cover-upload-area {
-  width:100%; height:200px; border:2px dashed rgba(99,102,241,0.3);
-  border-radius:14px; cursor:pointer; overflow:hidden; position:relative;
-  background:rgba(99,102,241,0.04); transition:all 0.2s; margin-bottom:8px;
-}
-.cover-upload-area:hover { border-color:rgba(99,102,241,0.6); }
-.cover-upload-area:hover .cover-edit-overlay { opacity:1; }
-.cover-edit-overlay {
-  position:absolute; inset:0; background:rgba(0,0,0,0.5);
-  display:flex; align-items:center; justify-content:center;
-  gap:8px; color:#fff; font-weight:700; opacity:0; transition:opacity 0.2s;
-}
-.cover-preview-empty { display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; gap:8px; color:var(--text-muted); }
-.cover-preview-empty i { font-size:2.5rem; color:rgba(99,102,241,0.5); }
-</style>
 <script>
 function previewCover(input) {
   if (!input.files || !input.files[0]) return;
   const reader = new FileReader();
   reader.onload = e => {
     document.getElementById('coverImg').src = e.target.result;
-    document.getElementById('coverImg').style.display = 'block';
+    document.getElementById('coverImg').classList.remove('hidden');
     const cp = document.getElementById('coverPreview');
-    if (cp) cp.style.display = 'none';
+    if (cp) cp.classList.add('hidden');
   };
   reader.readAsDataURL(input.files[0]);
 }

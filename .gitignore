@@ -7,4 +7,3 @@ venv/
 # Keep .env.example but NEVER commit real .env
 .env
 !.env.example
-

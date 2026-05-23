@@ -1,115 +1,160 @@
-<!--
-Copyright © Sabarna Barik 
-
-This code is open-source for **educational and non-commercial purposes only**.
-
-You may:
-- Read, study, and learn from this code.
-- Modify or experiment with it for personal learning.
-
-You may NOT:
-- Claim this code as your own.
-- Use this code in commercial projects or for profit without written permission.
-- Distribute this code as your own work.
-
-If you use or adapt this code, you **must give credit** to the original author: Sabarna Barik
-For commercial use or special permissions, contact: sabarnabarik@gmail.com
-
-# Copyright © 2026 Sabarna Barik
-# Non-commercial use only. Credit required if used.
-
-License:
-This project is open-source for learning only.
-Commercial use is prohibited.
-Credit is required if you use any part of this code.
--->
-
 {% extends 'base.html' %}
-{% block title %}{{ book.title }} - MyLibrary{% endblock %}
+{% block title %}{{ book.title }} | MyLibrary{% endblock %}
+
+{% block extra_head %}
+<style>
+    .glow-primary {
+        box-shadow: 0 0 30px rgba(124, 58, 237, 0.25);
+    }
+    .glow-primary:hover {
+        box-shadow: 0 0 45px rgba(124, 58, 237, 0.45);
+    }
+    .glass-card {
+        background: #101827;
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(124, 58, 237, 0.1);
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="page-container">
-  <a href="{{ url_for('books') }}" class="back-link"><i class="fa-solid fa-arrow-left"></i> Back to Books</a>
+<!-- Back Action -->
+<div class="mb-section-gap mt-6">
+    <a href="{{ url_for('books') }}" class="inline-flex items-center gap-2 text-primary hover:text-[#d0bcff] transition-colors group no-underline">
+        <span class="material-symbols-outlined group-hover:-translate-x-1 transition-transform">arrow_back</span>
+        <span class="font-body-lg text-body-lg">Back to Catalog</span>
+    </a>
+</div>
 
-  <div class="book-detail-wrapper glass-card">
-    <div class="book-detail-cover">
-      {% if book.get('cover_url') %}
-        <img src="{{ book.cover_url }}" alt="{{ book.title }}">
-      {% else %}
-        <div class="cover-placeholder-xl"><i class="fa-solid fa-book"></i></div>
-      {% endif %}
-      <div class="availability-badge {% if book.available_quantity > 0 %}avail{% else %}unavail{% endif %}">
-        {% if book.available_quantity > 0 %}
-          <i class="fa-solid fa-circle-check"></i> {{ book.available_quantity }} Available
-        {% else %}
-          <i class="fa-solid fa-circle-xmark"></i> Unavailable
-        {% endif %}
-      </div>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
+    <!-- Left Side: Large Book Cover -->
+    <div class="lg:col-span-5 flex flex-col gap-6">
+        <div class="relative aspect-[3/4] rounded-2xl overflow-hidden shadow-2xl group bg-[#060e1d]">
+            {% if book.get('cover_url') %}
+                <img class="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-700" src="{{ book.cover_url }}" alt="Cover">
+            {% else %}
+                <div class="w-full h-full flex items-center justify-center text-[#958da1] bg-[#101827]">
+                    <span class="material-symbols-outlined text-[100px] opacity-20">book</span>
+                </div>
+            {% endif %}
+            <div class="absolute inset-0 bg-gradient-to-t from-background/60 to-transparent pointer-events-none"></div>
+        </div>
+
+        <!-- Quick Stats Bento Mini -->
+        <div class="grid grid-cols-3 gap-4">
+            <div class="glass-card p-4 rounded-xl flex flex-col items-center justify-center text-center">
+                <span class="material-symbols-outlined text-primary mb-1">inventory_2</span>
+                <span class="font-title-md text-title-md">{{ book.get('total_quantity', 0) }}</span>
+                <span class="font-label-muted text-label-muted uppercase text-on-surface-variant">Total</span>
+            </div>
+            <div class="glass-card p-4 rounded-xl flex flex-col items-center justify-center text-center">
+                <span class="material-symbols-outlined text-[#10b981] mb-1">check_circle</span>
+                <span class="font-title-md text-title-md {% if book.get('available_quantity', 0) == 0 %}text-error{% else %}text-[#10b981]{% endif %}">{{ book.get('available_quantity', 0) }}</span>
+                <span class="font-label-muted text-label-muted uppercase text-on-surface-variant">Available</span>
+            </div>
+            <div class="glass-card p-4 rounded-xl flex flex-col items-center justify-center text-center">
+                <span class="material-symbols-outlined text-error mb-1">warning</span>
+                <span class="font-title-md text-title-md">₹{{ fine_per_day }}</span>
+                <span class="font-label-muted text-label-muted uppercase text-on-surface-variant">Fine/Day</span>
+            </div>
+        </div>
     </div>
 
-    <div class="book-detail-info">
-      <h1>{{ book.title }}</h1>
-      <h3 class="text-muted"><i class="fa-solid fa-user-pen"></i> {{ book.author or 'Unknown Author' }}</h3>
-
-      {% if book.isbn %}<p><strong>ISBN:</strong> {{ book.isbn }}</p>{% endif %}
-      <div class="detail-tags">
-        {% if book.category %}<span class="tag tag-lg">{{ book.category }}</span>{% endif %}
-        {% if book.trade %}<span class="tag tag-trade tag-lg">{{ book.trade }}</span>{% endif %}
-        {% if book.semester %}<span class="tag tag-sem tag-lg">Semester {{ book.semester }}</span>{% endif %}
-      </div>
-
-      {% if book.description %}
-      <div class="book-description">
-        <h4>Description</h4>
-        <p>{{ book.description }}</p>
-      </div>
-      {% endif %}
-
-      <div class="book-meta-grid">
-        <div class="meta-item">
-          <span class="meta-label">Total Copies</span>
-          <span class="meta-val">{{ book.total_quantity }}</span>
+    <!-- Right Side: Metadata and Actions -->
+    <div class="lg:col-span-7 flex flex-col">
+        <div class="flex items-center gap-3 mb-4">
+            {% if book.get('available_quantity', 0) > 0 %}
+            <span class="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-label-muted border border-emerald-400/20 flex items-center gap-1">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                Available for Borrowing
+            </span>
+            {% else %}
+            <span class="px-3 py-1 rounded-full bg-error/10 text-error text-label-muted border border-error/20 flex items-center gap-1">
+                <span class="w-2 h-2 rounded-full bg-error"></span>
+                Currently Unavailable
+            </span>
+            {% endif %}
+            <span class="px-3 py-1 rounded-full bg-surface-container-highest text-on-surface-variant text-label-muted">
+                Loan Period: 30 Days
+            </span>
         </div>
-        <div class="meta-item">
-          <span class="meta-label">Available</span>
-          <span class="meta-val {% if book.available_quantity == 0 %}text-danger{% else %}text-success{% endif %}">{{ book.available_quantity }}</span>
-        </div>
-        <div class="meta-item">
-          <span class="meta-label">Loan Period</span>
-          <span class="meta-val">30 Days</span>
-        </div>
-        <div class="meta-item">
-          <span class="meta-label">Late Fine</span>
-          <span class="meta-val text-danger">₹{{ fine_per_day }}/day</span>
-        </div>
-      </div>
 
-      <!-- Action Buttons -->
-      <div class="action-buttons">
-        {% if already_borrowed %}
-          <button class="btn-primary disabled" disabled><i class="fa-solid fa-check"></i> Already Borrowed</button>
-        {% elif in_queue %}
-          <button class="btn-warning disabled" disabled><i class="fa-solid fa-clock"></i> In Queue</button>
-        {% elif borrow_count >= max_books %}
-          <button class="btn-danger disabled" disabled><i class="fa-solid fa-ban"></i> Borrow Limit Reached</button>
-        {% elif book.available_quantity > 0 %}
-          <form method="POST" action="{{ url_for('borrow_book', book_id=book.id) }}" onsubmit="this.querySelector('button').disabled=true;">
-            <button type="submit" class="btn-primary btn-lg"><i class="fa-solid fa-hand-holding-heart"></i> Borrow This Book</button>
-          </form>
-        {% else %}
-          <form method="POST" action="{{ url_for('borrow_book', book_id=book.id) }}" onsubmit="this.querySelector('button').disabled=true;">
-            <button type="submit" class="btn-warning btn-lg"><i class="fa-solid fa-list-ol"></i> Join Queue</button>
-          </form>
+        <h1 class="font-headline-xl text-headline-xl text-on-surface mb-2">{{ book.title }}</h1>
+        <p class="font-title-md text-title-md text-primary mb-8">{{ book.author or 'Unknown Author' }}</p>
+
+        <!-- Metadata Grid -->
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-y-6 gap-x-4 mb-10 pb-8 border-b border-[#2d3545]">
+            {% if book.isbn %}
+            <div>
+                <p class="font-label-muted text-label-muted uppercase mb-1 text-on-surface-variant">ISBN</p>
+                <p class="font-body-lg text-body-lg text-on-surface">{{ book.isbn }}</p>
+            </div>
+            {% endif %}
+            
+            {% if book.category %}
+            <div>
+                <p class="font-label-muted text-label-muted uppercase mb-1 text-on-surface-variant">Category</p>
+                <p class="font-body-lg text-body-lg text-on-surface">{{ book.category }}</p>
+            </div>
+            {% endif %}
+            
+            {% if book.trade %}
+            <div>
+                <p class="font-label-muted text-label-muted uppercase mb-1 text-on-surface-variant">Trade</p>
+                <p class="font-body-lg text-body-lg text-on-surface">{{ book.trade|upper }}</p>
+            </div>
+            {% endif %}
+            
+            {% if book.semester %}
+            <div>
+                <p class="font-label-muted text-label-muted uppercase mb-1 text-on-surface-variant">Semester</p>
+                <p class="font-body-lg text-body-lg text-on-surface">Semester {{ book.semester }}</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Description -->
+        {% if book.description %}
+        <div class="mb-10">
+            <h3 class="font-title-md text-title-md text-on-surface mb-3">Description</h3>
+            <p class="font-body-lg text-body-lg text-[#ccc3d8] leading-relaxed">
+                {{ book.description }}
+            </p>
+        </div>
         {% endif %}
-        <a href="{{ url_for('books') }}" class="btn-outline btn-lg"><i class="fa-solid fa-arrow-left"></i> Back</a>
-      </div>
 
-      {% if borrow_count >= max_books and not already_borrowed %}
-      <div class="alert alert-warning">
-        <i class="fa-solid fa-triangle-exclamation"></i>
-        You've reached the maximum limit of {{ max_books }} books. Please return a book first.
-      </div>
-      {% endif %}
+        <!-- Action Button -->
+        <div class="mt-auto flex flex-col sm:flex-row gap-4">
+            {% if already_borrowed %}
+                <button disabled class="flex-1 py-4 px-8 rounded-xl bg-[#2d3545] text-on-surface-variant font-title-md text-title-md cursor-not-allowed flex items-center justify-center gap-2 border border-[#4a4455]">
+                    <span class="material-symbols-outlined">check_circle</span> Already Borrowed
+                </button>
+            {% elif in_queue %}
+                <button disabled class="flex-1 py-4 px-8 rounded-xl bg-[#0566d9]/20 text-[#adc6ff] font-title-md text-title-md cursor-not-allowed flex items-center justify-center gap-2 border border-[#0566d9]/30">
+                    <span class="material-symbols-outlined">schedule</span> In Queue
+                </button>
+            {% elif borrow_count >= max_books %}
+                <button disabled class="flex-1 py-4 px-8 rounded-xl bg-error/20 text-error font-title-md text-title-md cursor-not-allowed flex items-center justify-center gap-2 border border-error/30">
+                    <span class="material-symbols-outlined">block</span> Limit Reached ({{ max_books }})
+                </button>
+            {% elif book.get('available_quantity', 0) > 0 %}
+                <form method="POST" action="{{ url_for('borrow_book', book_id=book.id) }}" class="flex-1 flex" onsubmit="this.querySelector('button').disabled=true;">
+                    <button type="submit" class="w-full py-4 px-8 rounded-xl bg-[#7c3aed] text-white font-title-md text-title-md glow-primary transition-all duration-300 transform active:scale-95 flex items-center justify-center gap-2">
+                        <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">bookmark_add</span> Borrow Book
+                    </button>
+                </form>
+            {% else %}
+                <form method="POST" action="{{ url_for('borrow_book', book_id=book.id) }}" class="flex-1 flex" onsubmit="this.querySelector('button').disabled=true;">
+                    <button type="submit" class="w-full py-4 px-8 rounded-xl bg-[#0566d9] text-white font-title-md text-title-md hover:bg-[#0566d9]/80 transition-all duration-300 transform active:scale-95 flex items-center justify-center gap-2">
+                        <span class="material-symbols-outlined">list_alt</span> Join Queue
+                    </button>
+                </form>
+            {% endif %}
+            
+            <a href="{{ url_for('books') }}" class="px-8 py-4 rounded-xl border border-[#adc6ff] text-[#adc6ff] font-title-md text-title-md hover:bg-[#adc6ff]/10 transition-colors flex items-center justify-center gap-2 no-underline text-center">
+                <span class="material-symbols-outlined">search</span> Browse Similar
+            </a>
+        </div>
     </div>
-  </div>
 </div>
 {% endblock %}

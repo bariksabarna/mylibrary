@@ -1,90 +1,126 @@
-<!--
-Copyright © Sabarna Barik 
-
-This code is open-source for **educational and non-commercial purposes only**.
-
-You may:
-- Read, study, and learn from this code.
-- Modify or experiment with it for personal learning.
-
-You may NOT:
-- Claim this code as your own.
-- Use this code in commercial projects or for profit without written permission.
-- Distribute this code as your own work.
-
-If you use or adapt this code, you **must give credit** to the original author: Sabarna Barik
-For commercial use or special permissions, contact: sabarnabarik@gmail.com
-
-# Copyright © 2026 Sabarna Barik
-# Non-commercial use only. Credit required if used.
-
-License:
-This project is open-source for learning only.
-Commercial use is prohibited.
-Credit is required if you use any part of this code.
--->
-
 {% extends 'base.html' %}
 {% block title %}User Detail - MyLibrary{% endblock %}
 {% block content %}
-<div class="page-container">
-  <a href="{{ url_for('admin_users') }}" class="back-link"><i class="fa-solid fa-arrow-left"></i> Back to Users</a>
-  <div class="user-detail-wrapper">
-    <div class="glass-card user-profile-card">
-      <div class="profile-header">
-        {% if user.get('profile_image_url') %}
-          <img src="{{ user.profile_image_url }}" class="profile-pic-lg">
+<div class="flex flex-col gap-6 max-w-4xl mx-auto">
+
+  <a href="{{ url_for('admin_users') }}" class="font-['Inter'] text-sm text-[#8b94ac] hover:text-white flex items-center gap-1.5 transition-colors no-underline w-fit">
+    <span class="material-symbols-outlined text-[18px]">arrow_back</span> Back to Users
+  </a>
+
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <!-- Profile Card -->
+    <div class="md:col-span-1 bg-[#101827] rounded-2xl border border-[#1f2937]/30 shadow-lg p-6 flex flex-col items-center text-center gap-4">
+      {% if user.get('profile_image_url') %}
+        <img src="{{ user.profile_image_url }}" class="w-24 h-24 rounded-full object-cover border-2 border-[#7c3aed]/30 shadow-lg">
+      {% else %}
+        <div class="w-24 h-24 rounded-full bg-[#1f2937] flex items-center justify-center border-2 border-[#1f2937]">
+          <span class="material-symbols-outlined text-[40px] text-[#4a4455]">person</span>
+        </div>
+      {% endif %}
+      <div class="flex flex-col items-center gap-1">
+        <h2 class="font-['Inter'] text-xl font-bold text-white">{{ user.name }}</h2>
+        <p class="font-['Inter'] text-xs text-[#8b94ac]">{{ user.email }}</p>
+      </div>
+      <div class="flex flex-wrap gap-1.5 justify-center">
+        <span class="px-2.5 py-0.5 rounded-full bg-[#1f2937] text-[#dbe2f8] text-[10px] font-bold uppercase tracking-wider">{{ user.user_type|title }}</span>
+        {% if user.year %}<span class="px-2.5 py-0.5 rounded-full bg-[#1f2937] text-[#dbe2f8] text-[10px] font-bold uppercase tracking-wider">{{ user.year }} Year</span>{% endif %}
+        {% if user.trade %}<span class="px-2.5 py-0.5 rounded-full bg-[#1f2937] text-[#dbe2f8] text-[10px] font-bold uppercase tracking-wider">{{ user.trade }}</span>{% endif %}
+        {% if user.is_approved %}
+          <span class="px-2.5 py-0.5 rounded-full bg-[#10b981]/10 text-[#10b981] border border-[#10b981]/20 text-[10px] font-bold uppercase tracking-wider">Approved</span>
         {% else %}
-          <div class="profile-pic-ph-lg"><i class="fa-solid fa-user"></i></div>
+          <span class="px-2.5 py-0.5 rounded-full bg-[#f59e0b]/10 text-[#f59e0b] border border-[#f59e0b]/20 text-[10px] font-bold uppercase tracking-wider">Pending</span>
         {% endif %}
-        <div>
-          <h2>{{ user.name }}</h2>
-          <p>{{ user.email }}</p>
-          <div class="profile-tags">
-            <span class="tag">{{ user.user_type|title }}</span>
-            {% if user.year %}<span class="tag">{{ user.year }} Year</span>{% endif %}
-            {% if user.trade %}<span class="tag">{{ user.trade }}</span>{% endif %}
-            {% if user.is_approved %}<span class="tag tag-success">Approved</span>{% else %}<span class="tag tag-warn">Pending</span>{% endif %}
-          </div>
+      </div>
+      {% if card_qr %}
+      <div class="p-3 bg-white rounded-xl">
+        <img src="data:image/png;base64,{{ card_qr }}" alt="Card QR" class="w-24 h-24">
+      </div>
+      <span class="font-['Inter'] text-[10px] text-[#8b94ac]">Scan to view library card</span>
+      {% endif %}
+      <div class="w-full border-t border-[#1f2937] pt-4 flex flex-col gap-2 text-left">
+        {% if user.reg_number %}
+        <div class="flex justify-between items-center">
+          <span class="font-['Inter'] text-xs text-[#8b94ac]">Reg Number</span>
+          <code class="font-mono text-xs text-[#adc6ff] bg-[#0566d9]/10 px-2 py-0.5 rounded">{{ user.reg_number }}</code>
         </div>
-        <div class="profile-qr">
-          <img src="data:image/png;base64,{{ card_qr }}" alt="Card QR" style="width:100px;">
+        {% endif %}
+        <div class="flex justify-between items-center">
+          <span class="font-['Inter'] text-xs text-[#8b94ac]">Member Since</span>
+          <span class="font-['Inter'] text-xs text-white">{{ fmt_date(user.created_at) }}</span>
+        </div>
+        <div class="flex justify-between items-center">
+          <span class="font-['Inter'] text-xs text-[#8b94ac]">Account Status</span>
+          <span class="font-['Inter'] text-xs {% if user.is_active %}text-[#10b981]{% else %}text-[#ffb4ab]{% endif %} font-bold">{{ 'Active' if user.is_active else 'Inactive' }}</span>
         </div>
       </div>
-      <div class="profile-meta">
-        {% if user.reg_number %}<div class="meta-row"><span>Reg Number</span><code>{{ user.reg_number }}</code></div>{% endif %}
-        <div class="meta-row"><span>Member Since</span><span>{{ fmt_date(user.created_at) }}</span></div>
-        <div class="meta-row"><span>Account Status</span><span>{{ 'Active' if user.is_active else 'Inactive' }}</span></div>
-      </div>
-      <div class="profile-actions">
+      <div class="w-full flex flex-col gap-2">
         {% if not user.is_approved %}
-        <form method="POST" action="{{ url_for('admin_approve_user', user_id=user.id) }}" style="display:inline;">
-          <button class="btn-success"><i class="fa-solid fa-check"></i> Approve User</button>
+        <form method="POST" action="{{ url_for('admin_approve_user', user_id=user.id) }}">
+          <button class="w-full bg-[#10b981] hover:bg-[#059669] text-white py-2.5 rounded-xl font-['Inter'] text-sm font-semibold transition-colors border-none cursor-pointer flex items-center justify-center gap-2">
+            <span class="material-symbols-outlined text-[18px]">check</span> Approve User
+          </button>
         </form>
         {% endif %}
-        <form method="POST" action="{{ url_for('admin_delete_user', user_id=user.id) }}" style="display:inline;" onsubmit="return confirm('Delete this user?')">
-          <button class="btn-danger"><i class="fa-solid fa-trash"></i> Delete User</button>
+        <form method="POST" action="{{ url_for('admin_delete_user', user_id=user.id) }}" onsubmit="return confirm('Delete this user?')">
+          <button class="w-full bg-[#93000a]/10 hover:bg-[#93000a]/20 text-[#ffb4ab] border border-[#93000a]/20 py-2.5 rounded-xl font-['Inter'] text-sm font-semibold transition-colors cursor-pointer flex items-center justify-center gap-2">
+            <span class="material-symbols-outlined text-[18px]">delete</span> Delete User
+          </button>
         </form>
       </div>
     </div>
 
-    <div class="glass-card">
-      <h3><i class="fa-solid fa-clock-rotate-left"></i> Borrow History</h3>
-      <div class="table-wrap">
-        <table class="lib-table">
-          <thead><tr><th>Book</th><th>Status</th><th>Borrow Date</th><th>Due Date</th><th>Fine</th></tr></thead>
-          <tbody>
-          {% for b in borrows %}
-          <tr>
-            <td><strong>{{ b.book.get('title','') }}</strong><br><small>{{ b.book.get('author','') }}</small></td>
-            <td><span class="status-badge status-{{ b.status }}">{{ b.status.replace('_',' ').title() }}</span></td>
-            <td>{{ fmt_date(b.borrow_date) if b.borrow_date else '—' }}</td>
-            <td>{{ fmt_date(b.due_date) if b.due_date else '—' }}</td>
-            <td>{% if b.current_fine > 0 %}<span class="text-danger font-bold">₹{{ b.current_fine }}</span>{% else %}—{% endif %}</td>
-          </tr>
-          {% else %}
-          <tr><td colspan="5" class="empty-td">No borrow history</td></tr>
-          {% endfor %}
+    <!-- Borrow History -->
+    <div class="md:col-span-2 bg-[#101827] rounded-2xl border border-[#1f2937]/30 shadow-lg overflow-hidden">
+      <div class="bg-[#1a2333]/50 border-b border-[#1f2937]/50 px-6 py-4 flex items-center gap-2">
+        <span class="material-symbols-outlined text-[#7c3aed] text-[20px]">history</span>
+        <h3 class="font-['Inter'] text-base font-semibold text-white">Borrow History</h3>
+        <span class="ml-auto font-['Inter'] text-xs text-[#8b94ac]">{{ borrows|length }} record(s)</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[500px]">
+          <thead>
+            <tr class="bg-[#1a2333]/30 text-[#8b94ac] font-['Inter'] text-xs font-semibold uppercase tracking-wider border-b border-[#1f2937]/50">
+              <th class="p-4">Book</th>
+              <th class="p-4">Status</th>
+              <th class="p-4">Borrow Date</th>
+              <th class="p-4">Due Date</th>
+              <th class="p-4">Fine</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#1f2937]/30 font-['Inter'] text-sm">
+            {% for b in borrows %}
+            <tr class="hover:bg-[#1a2333]/20 transition-colors">
+              <td class="p-4">
+                <strong class="text-white">{{ b.book.get('title','') }}</strong>
+                <br><span class="text-xs text-[#8b94ac]">{{ b.book.get('author','') }}</span>
+              </td>
+              <td class="p-4">
+                <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider
+                  {% if b.status == 'issued' %}bg-[#10b981]/10 text-[#10b981] border border-[#10b981]/20
+                  {% elif b.status == 'returned' %}bg-[#1f2937] text-[#8b94ac]
+                  {% elif b.status == 'approved_pending_issue' %}bg-[#f59e0b]/10 text-[#f59e0b] border border-[#f59e0b]/20
+                  {% else %}bg-[#1f2937] text-[#8b94ac]{% endif %}">
+                  {{ b.status.replace('_',' ').title() }}
+                </span>
+              </td>
+              <td class="p-4 text-[#8b94ac] text-xs whitespace-nowrap">{{ fmt_date(b.borrow_date) if b.borrow_date else '—' }}</td>
+              <td class="p-4 text-[#8b94ac] text-xs whitespace-nowrap">{{ fmt_date(b.due_date) if b.due_date else '—' }}</td>
+              <td class="p-4">
+                {% if b.current_fine > 0 %}
+                  <span class="text-[#ffb4ab] font-bold">₹{{ b.current_fine }}</span>
+                {% else %}—{% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="5" class="p-10 text-center">
+                <div class="flex flex-col items-center gap-3">
+                  <span class="material-symbols-outlined text-[40px] text-[#1f2937]">history</span>
+                  <span class="text-[#8b94ac] font-['Inter'] text-sm">No borrow history</span>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
           </tbody>
         </table>
       </div>

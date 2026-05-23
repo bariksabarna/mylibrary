@@ -1,107 +1,110 @@
-<!--
-Copyright © Sabarna Barik 
-
-This code is open-source for **educational and non-commercial purposes only**.
-
-You may:
-- Read, study, and learn from this code.
-- Modify or experiment with it for personal learning.
-
-You may NOT:
-- Claim this code as your own.
-- Use this code in commercial projects or for profit without written permission.
-- Distribute this code as your own work.
-
-If you use or adapt this code, you **must give credit** to the original author: Sabarna Barik
-For commercial use or special permissions, contact: sabarnabarik@gmail.com
-
-# Copyright © 2026 Sabarna Barik
-# Non-commercial use only. Credit required if used.
-
-License:
-This project is open-source for learning only.
-Commercial use is prohibited.
-Credit is required if you use any part of this code.
--->
-
 {% extends 'base.html' %}
 {% block title %}Borrows - MyLibrary{% endblock %}
 {% block content %}
-<div class="page-container">
-  <div class="page-header">
-    <h1><i class="fa-solid fa-list-check"></i> Borrow Management</h1>
-  </div>
-  <div class="glass-card" style="margin-bottom: 24px; padding: 18px 24px;">
-    <form method="GET" style="display: flex; gap: 14px; align-items: center; flex-wrap: wrap;">
-      <label style="font-size: 0.9rem; font-weight: 600; color: var(--text-muted); white-space: nowrap;"><i class="fa-solid fa-filter"></i> Filter by Status:</label>
-      <select name="status" class="glass-input" style="flex: 0 0 240px; padding: 10px 16px; border-radius: 8px;" onchange="this.form.submit()">
+<div class="flex flex-col gap-6">
+
+  <h1 class="font-['Inter'] text-4xl text-white font-bold tracking-tight flex items-center gap-3">
+    <span class="material-symbols-outlined text-[#10b981] text-4xl">import_export</span> Borrow Management
+  </h1>
+
+  <!-- Filter -->
+  <form method="GET" class="bg-[#101827] rounded-2xl border border-[#1f2937]/30 shadow-lg p-4 flex flex-wrap gap-3 items-end">
+    <div class="flex flex-col gap-1.5">
+      <label class="font-['Inter'] text-[10px] uppercase font-bold tracking-wider text-[#8b94ac]">Filter by Status</label>
+      <select name="status" onchange="this.form.submit()" class="bg-[#050816] border border-[#1f2937] rounded-xl py-2.5 px-3 text-white focus:outline-none focus:border-[#10b981] transition-all font-['Inter'] text-sm cursor-pointer">
         <option value="">All Statuses</option>
         <option value="approved_pending_issue" {% if status_filter=='approved_pending_issue' %}selected{% endif %}>⏳ Pending Issue</option>
         <option value="issued" {% if status_filter=='issued' %}selected{% endif %}>✅ Issued</option>
         <option value="return_pending" {% if status_filter=='return_pending' %}selected{% endif %}>🔄 Pending Return</option>
         <option value="returned" {% if status_filter=='returned' %}selected{% endif %}>📗 Returned</option>
       </select>
-      {% if status_filter %}
-        <a href="{{ url_for('admin_borrows') }}" class="btn-secondary" style="padding: 10px 16px; border-radius: 8px; font-size: 0.85rem;"><i class="fa-solid fa-xmark"></i> Clear</a>
-      {% endif %}
-    </form>
-  </div>
-  
-  <div class="glass-card table-wrap" style="padding: 0;">
-    <table class="lib-table borrows-table">
-      <thead>
-        <tr>
-          <th>User</th>
-          <th>Book</th>
-          <th>Token</th>
-          <th>Status</th>
-          <th>Borrow Date</th>
-          <th>Due Date</th>
-          <th>Fine</th>
-          <th>Action</th>
-        </tr>
-      </thead>
-      <tbody>
-      {% for b in borrows %}
-      <tr>
-        <td>
-          <div class="user-cell">
-            <div class="user-name">{{ b.user.get('name','')|title }}</div>
-            <div class="user-email">{{ b.user.get('email','') }}</div>
-            <code class="user-reg">{{ b.user.get('reg_number','') }}</code>
-          </div>
-        </td>
-        <td><div class="book-title">{{ b.book.get('title','') }}</div></td>
-        <td><code class="token-code-premium">{{ b.token }}</code></td>
-        <td><span class="status-badge status-{{ b.status }}">{{ b.status.replace('_',' ').title() }}</span></td>
-        <td class="date-cell">{{ fmt_date(b.borrow_date) if b.borrow_date else '—' }}</td>
-        <td class="date-cell">
-          {% if b.due_date %}
-            <span class="{% if b.current_fine > 0 and b.status=='issued' %}text-danger font-bold{% endif %}">{{ fmt_date(b.due_date) }}</span>
-          {% else %}—{% endif %}
-        </td>
-        <td>
-          {% if b.current_fine > 0 %}
-            <span class="fine-badge">₹{{ b.current_fine }}</span>
+    </div>
+    {% if status_filter %}
+    <a href="{{ url_for('admin_borrows') }}" class="bg-[#1f2937] hover:bg-[#1a2333] text-white px-4 py-2.5 rounded-xl font-['Inter'] text-sm font-medium transition-colors no-underline border border-[#1f2937] flex items-center gap-1.5 self-end">
+      <span class="material-symbols-outlined text-[16px]">close</span> Clear
+    </a>
+    {% endif %}
+  </form>
+
+  <!-- Table -->
+  <div class="bg-[#101827] rounded-2xl border border-[#1f2937]/30 shadow-lg overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse min-w-[900px]">
+        <thead>
+          <tr class="bg-[#1a2333]/30 text-[#8b94ac] font-['Inter'] text-xs font-semibold uppercase tracking-wider border-b border-[#1f2937]/50">
+            <th class="p-4">User</th>
+            <th class="p-4">Book</th>
+            <th class="p-4">Token</th>
+            <th class="p-4">Status</th>
+            <th class="p-4">Borrow Date</th>
+            <th class="p-4">Due Date</th>
+            <th class="p-4">Fine</th>
+            <th class="p-4">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[#1f2937]/30 font-['Inter'] text-sm">
+          {% for b in borrows %}
+          <tr class="hover:bg-[#1a2333]/20 transition-colors">
+            <td class="p-4">
+              <div class="flex flex-col gap-0.5">
+                <strong class="text-white">{{ b.user.get('name','')|title }}</strong>
+                <span class="text-xs text-[#8b94ac]">{{ b.user.get('email','') }}</span>
+                <code class="text-[10px] text-[#adc6ff] bg-[#0566d9]/10 px-1.5 py-0.5 rounded font-mono self-start mt-0.5">{{ b.user.get('reg_number','') }}</code>
+              </div>
+            </td>
+            <td class="p-4 max-w-[180px]">
+              <span class="text-white font-medium line-clamp-2">{{ b.book.get('title','') }}</span>
+            </td>
+            <td class="p-4">
+              <code class="text-[#adc6ff] bg-[#0566d9]/10 border border-[#0566d9]/20 px-2 py-1 rounded-lg text-xs font-mono font-bold tracking-wide">{{ b.token }}</code>
+            </td>
+            <td class="p-4">
+              <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider
+                {% if b.status == 'issued' %}bg-[#10b981]/10 text-[#10b981] border border-[#10b981]/20
+                {% elif b.status == 'returned' %}bg-[#1f2937] text-[#8b94ac]
+                {% elif b.status == 'approved_pending_issue' %}bg-[#f59e0b]/10 text-[#f59e0b] border border-[#f59e0b]/20
+                {% elif b.status == 'return_pending' %}bg-[#0566d9]/10 text-[#adc6ff] border border-[#0566d9]/20
+                {% else %}bg-[#1f2937] text-[#8b94ac]{% endif %}">
+                {{ b.status.replace('_',' ').title() }}
+              </span>
+            </td>
+            <td class="p-4 text-[#8b94ac] text-xs whitespace-nowrap">{{ fmt_date(b.borrow_date) if b.borrow_date else '—' }}</td>
+            <td class="p-4 text-xs whitespace-nowrap">
+              {% if b.due_date %}
+                <span class="{% if b.current_fine > 0 and b.status=='issued' %}text-[#ffb4ab] font-bold{% else %}text-[#8b94ac]{% endif %}">{{ fmt_date(b.due_date) }}</span>
+              {% else %}—{% endif %}
+            </td>
+            <td class="p-4">
+              {% if b.current_fine > 0 %}
+                <span class="text-[#ffb4ab] bg-[#93000a]/10 border border-[#93000a]/20 px-2.5 py-1 rounded-lg text-xs font-bold">₹{{ b.current_fine }}</span>
+              {% else %}
+                <span class="text-[#1f2937]">—</span>
+              {% endif %}
+            </td>
+            <td class="p-4">
+              {% if b.status in ['issued', 'return_pending'] %}
+                <button onclick="adminReturnBorrow('{{ b.id }}','{{ b.book.get('title','')|replace("'","\\'") }}','{{ b.user.get('name','')|replace("'","\\'") }}')"
+                  class="bg-[#f59e0b]/10 hover:bg-[#f59e0b]/20 border border-[#f59e0b]/20 text-[#f59e0b] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer font-['Inter'] flex items-center gap-1">
+                  <span class="material-symbols-outlined text-[14px]">keyboard_return</span> Return
+                </button>
+              {% else %}
+                <span class="text-[#1f2937]">—</span>
+              {% endif %}
+            </td>
+          </tr>
           {% else %}
-            <span style="color: rgba(255,255,255,0.3);">—</span>
-          {% endif %}
-        </td>
-        <td>
-          {% if b.status in ['issued', 'return_pending'] %}
-            <button class="btn-warning btn-sm" onclick="adminReturnBorrow('{{ b.id }}','{{ b.book.get('title','')|replace("'","\\'") }}','{{ b.user.get('name','')|replace("'","\\'") }}')">
-              Return Now
-            </button>
-          {% else %}
-            <span style="color: rgba(255,255,255,0.3);">—</span>
-          {% endif %}
-        </td>
-      </tr>
-      {% else %}
-      <tr><td colspan="8" class="empty-td"><i class="fa-solid fa-folder-open" style="font-size: 2rem; margin-bottom: 10px; display: block;"></i>No borrow records found</td></tr>
-      {% endfor %}
-      </tbody>
-    </table>
+          <tr>
+            <td colspan="8" class="p-12 text-center">
+              <div class="flex flex-col items-center gap-3">
+                <span class="material-symbols-outlined text-[40px] text-[#1f2937]">folder_open</span>
+                <span class="text-[#8b94ac] font-['Inter'] text-sm">No borrow records found</span>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   </div>
 </div>
 
@@ -114,78 +117,7 @@ async function adminReturnBorrow(borrowId, bookTitle, userName){
     if(d.error){alert('Error: '+d.error);return;}
     alert(`Returned "${bookTitle}" for ${userName}.${d.fine>0?' Fine: \u20b9'+d.fine+'.':' No fine.'}`);
     location.reload();
-  }catch(e){
-    alert('Network error.');
-  }
+  }catch(e){alert('Network error.');}
 }
 </script>
-
-<style>
-/* Stunning Table CSS */
-.borrows-table {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-}
-.borrows-table th {
-  padding: 16px 20px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  color: var(--accent);
-  background: rgba(0, 0, 0, 0.15);
-  border-bottom: 2px solid rgba(255, 255, 255, 0.05);
-}
-.borrows-table td {
-  padding: 16px 20px;
-  vertical-align: middle;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-  transition: background 0.2s ease;
-}
-.borrows-table tbody tr {
-  transition: transform 0.2s ease, background 0.2s ease;
-}
-.borrows-table tbody tr:hover {
-  background: rgba(45, 212, 191, 0.04);
-}
-.borrows-table tbody tr:last-child td {
-  border-bottom: none;
-}
-
-/* Cell Contents */
-.user-cell {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-.user-name { font-size: 0.95rem; font-weight: 700; color: #fff; }
-.user-email { font-size: 0.8rem; color: var(--text-muted); }
-.user-reg { font-size: 0.75rem; color: rgba(255,255,255,0.4); padding: 2px 6px; background: rgba(255,255,255,0.05); border-radius: 4px; align-self: flex-start; }
-
-.book-title { font-size: 0.95rem; font-weight: 600; color: rgba(255,255,255,0.9); max-width: 200px; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-
-.token-code-premium {
-  background: rgba(59, 130, 246, 0.15);
-  color: #60a5fa; /* Light blue for high contrast */
-  padding: 6px 12px;
-  border-radius: 6px;
-  font-size: 0.85rem;
-  letter-spacing: 1px;
-  font-weight: 700;
-  border: 1px solid rgba(59, 130, 246, 0.3);
-}
-
-.date-cell { font-size: 0.85rem; color: rgba(255,255,255,0.7); white-space: nowrap; }
-
-.fine-badge {
-  background: rgba(239, 68, 68, 0.15);
-  color: #ef4444;
-  padding: 4px 10px;
-  border-radius: 6px;
-  font-size: 0.85rem;
-  font-weight: 700;
-  border: 1px solid rgba(239, 68, 68, 0.3);
-}
-</style>
 {% endblock %}

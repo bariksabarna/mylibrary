@@ -1,229 +1,223 @@
-<!--
-Copyright © Sabarna Barik 
-
-This code is open-source for **educational and non-commercial purposes only**.
-
-You may:
-- Read, study, and learn from this code.
-- Modify or experiment with it for personal learning.
-
-You may NOT:
-- Claim this code as your own.
-- Use this code in commercial projects or for profit without written permission.
-- Distribute this code as your own work.
-
-If you use or adapt this code, you **must give credit** to the original author: Sabarna Barik
-For commercial use or special permissions, contact: sabarnabarik@gmail.com
-
-# Copyright © 2026 Sabarna Barik
-# Non-commercial use only. Credit required if used.
-
-License:
-This project is open-source for learning only.
-Commercial use is prohibited.
-Credit is required if you use any part of this code.
--->
-
 {% extends 'base.html' %}
 {% block title %}Admin Dashboard - MyLibrary{% endblock %}
 {% block content %}
-<div class="page-container">
-  <div class="page-header">
-    <h1><i class="fa-solid fa-gauge-high"></i> Admin Dashboard</h1>
-    <div class="header-actions">
-      <form method="POST" action="{{ url_for('admin_send_reminders') }}" style="display:inline;">
-        <button class="btn-warning btn-sm"><i class="fa-solid fa-bell"></i> Send Overdue Reminders</button>
-      </form>
-    </div>
+<div class="flex flex-col gap-6">
+
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <h1 class="font-['Inter'] text-4xl text-white font-bold tracking-tight flex items-center gap-3">
+      <span class="material-symbols-outlined text-[#7c3aed] text-4xl">dashboard</span> Admin Dashboard
+    </h1>
+    <form method="POST" action="{{ url_for('admin_send_reminders') }}">
+      <button class="bg-[#f59e0b]/10 hover:bg-[#f59e0b]/20 border border-[#f59e0b]/30 text-[#f59e0b] px-5 py-2.5 rounded-xl font-['Inter'] text-sm font-semibold transition-colors flex items-center gap-2 cursor-pointer">
+        <span class="material-symbols-outlined text-[18px]">notifications</span> Send Overdue Reminders
+      </button>
+    </form>
   </div>
 
-  <!-- TASK-8: Skeleton Stats -->
-  <div class="admin-stats" id="skelStats" aria-hidden="true">
+  <!-- Skeleton Stats -->
+  <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4" id="skelStats">
     {% for _ in range(6) %}
-    <div class="skeleton-stat">
-      <div class="skeleton-stat-icon skeleton"></div>
-      <div class="skeleton-stat-info">
-        <div class="skeleton-stat-num skeleton"></div>
-        <div class="skeleton-stat-label skeleton"></div>
-      </div>
+    <div class="bg-[#101827] rounded-2xl p-5 border border-[#1f2937]/30 animate-pulse flex flex-col gap-3">
+      <div class="w-10 h-10 rounded-xl bg-[#1f2937]"></div>
+      <div class="h-7 w-2/3 rounded-lg bg-[#1f2937]"></div>
+      <div class="h-3 w-full rounded bg-[#1a2333]"></div>
     </div>
     {% endfor %}
   </div>
 
-  <!-- Real Stats Grid -->
-  <div class="admin-stats" id="realStats" style="display:none;">
-    <div class="admin-stat glass-card">
-      <div class="astat-icon users"><i class="fa-solid fa-users"></i></div>
-      <div class="astat-info">
-        <span class="astat-num">{{ total_users }}</span>
-        <span class="astat-label">Total Users</span>
+  <!-- Real Stats -->
+  <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 opacity-0 transition-opacity duration-300" id="realStats" style="display:none;">
+    {% for icon, label, value, color in [
+      ('group', 'Total Users', total_users, '#7c3aed'),
+      ('menu_book', 'Total Books', total_books, '#10b981'),
+      ('auto_stories', 'Active Borrows', active_borrows, '#0566d9'),
+      ('person_add', 'Pending Approvals', pending_approvals, '#f59e0b'),
+      ('qr_code_scanner', 'Pending Issues', pending_issues, '#adc6ff'),
+      ('keyboard_return', 'Pending Returns', pending_returns, '#d2bbff')
+    ] %}
+    <div class="bg-[#101827] rounded-2xl p-5 border border-[#1f2937]/30 shadow-lg flex flex-col gap-3 hover:-translate-y-1 transition-transform duration-200 cursor-default">
+      <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:{{ color }}1a;border:1px solid {{ color }}33">
+        <span class="material-symbols-outlined text-[20px]" style="color:{{ color }};font-variation-settings:'FILL' 1">{{ icon }}</span>
       </div>
+      <div class="font-['Inter'] text-3xl font-bold text-white">{{ value }}</div>
+      <div class="font-['Inter'] text-[10px] uppercase font-semibold tracking-wider text-[#8b94ac]">{{ label }}</div>
     </div>
-    <div class="admin-stat glass-card">
-      <div class="astat-icon books"><i class="fa-solid fa-book-open"></i></div>
-      <div class="astat-info">
-        <span class="astat-num">{{ total_books }}</span>
-        <span class="astat-label">Total Books</span>
-      </div>
-    </div>
-    <div class="admin-stat glass-card">
-      <div class="astat-icon active"><i class="fa-solid fa-book-open-reader"></i></div>
-      <div class="astat-info">
-        <span class="astat-num">{{ active_borrows }}</span>
-        <span class="astat-label">Active Borrows</span>
-      </div>
-    </div>
-    <div class="admin-stat glass-card pending-stat">
-      <div class="astat-icon pending"><i class="fa-solid fa-user-clock"></i></div>
-      <div class="astat-info">
-        <span class="astat-num">{{ pending_approvals }}</span>
-        <span class="astat-label">Pending Approvals</span>
-      </div>
-    </div>
-    <div class="admin-stat glass-card">
-      <div class="astat-icon issue"><i class="fa-solid fa-qrcode"></i></div>
-      <div class="astat-info">
-        <span class="astat-num">{{ pending_issues }}</span>
-        <span class="astat-label">Pending Issues</span>
-      </div>
-    </div>
-    <div class="admin-stat glass-card">
-      <div class="astat-icon return"><i class="fa-solid fa-rotate-left"></i></div>
-      <div class="astat-info">
-        <span class="astat-num">{{ pending_returns }}</span>
-        <span class="astat-label">Pending Returns</span>
-      </div>
-    </div>
+    {% endfor %}
   </div>
 
   <script>
-    // Reveal real stats on DOMContentLoaded
-    (function () {
-      function showStats() {
-        var s = document.getElementById('skelStats'), r = document.getElementById('realStats');
-        if (s) { s.style.transition = 'opacity .3s'; s.style.opacity = '0'; setTimeout(() => s.remove(), 320); }
-        if (r) { r.style.display = 'grid'; r.style.opacity = '0'; r.style.transition = 'opacity .3s'; setTimeout(() => r.style.opacity = '1', 10); }
-      }
-      if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', showStats); } else { showStats(); }
-    })();
+  (function(){
+    function showStats(){
+      var s=document.getElementById('skelStats'),r=document.getElementById('realStats');
+      if(s){s.style.transition='opacity .3s';s.style.opacity='0';setTimeout(()=>s.remove(),320);}
+      if(r){r.style.display='grid';r.style.opacity='0';r.style.transition='opacity .3s';setTimeout(()=>r.style.opacity='1',10);}
+    }
+    if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',showStats);}else{showStats();}
+  })();
   </script>
 
-
-  <div class="quick-actions glass-card">
-    <h3><i class="fa-solid fa-bolt"></i> Quick Actions</h3>
-    <div class="qa-btns">
-      <a href="{{ url_for('admin_counter_issue') }}" class="qa-btn qa-primary"><i
-          class="fa-solid fa-shop"></i><span>Counter Issue</span></a>
-
-      <a href="{{ url_for('admin_add_book') }}" class="qa-btn"><i class="fa-solid fa-plus"></i><span>Add Book</span></a>
-      <a href="{{ url_for('admin_borrows', status='approved_pending_issue') }}" class="qa-btn"><i
-          class="fa-solid fa-list-check"></i><span>Pending Issues</span></a>
-      <a href="{{ url_for('admin_users', status='pending') }}" class="qa-btn"><i
-          class="fa-solid fa-user-plus"></i><span>Approve Users</span></a>
-      <a href="{{ url_for('admin_analytics') }}" class="qa-btn"><i
-          class="fa-solid fa-chart-line"></i><span>Analytics</span></a>
-      <a href="{{ url_for('admin_promote') }}" class="qa-btn"><i
-          class="fa-solid fa-arrow-up"></i><span>Promote</span></a>
+  <!-- Quick Actions -->
+  <div class="bg-[#101827] rounded-2xl border border-[#1f2937]/30 shadow-lg p-5">
+    <h3 class="font-['Inter'] text-sm font-bold text-white flex items-center gap-2 mb-4">
+      <span class="material-symbols-outlined text-[#f59e0b] text-[18px]">bolt</span> Quick Actions
+    </h3>
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+      <a href="{{ url_for('admin_counter_issue') }}" class="bg-[#7c3aed]/10 hover:bg-[#7c3aed]/20 border border-[#7c3aed]/30 text-[#d2bbff] rounded-xl p-3.5 flex flex-col items-center gap-2 no-underline transition-colors group">
+        <span class="material-symbols-outlined text-[24px] group-hover:scale-110 transition-transform">point_of_sale</span>
+        <span class="font-['Inter'] text-xs font-semibold text-center">Counter Issue</span>
+      </a>
+      <a href="{{ url_for('admin_add_book') }}" class="bg-[#10b981]/10 hover:bg-[#10b981]/20 border border-[#10b981]/20 text-[#10b981] rounded-xl p-3.5 flex flex-col items-center gap-2 no-underline transition-colors group">
+        <span class="material-symbols-outlined text-[24px] group-hover:scale-110 transition-transform">add_circle</span>
+        <span class="font-['Inter'] text-xs font-semibold text-center">Add Book</span>
+      </a>
+      <a href="{{ url_for('admin_borrows', status='approved_pending_issue') }}" class="bg-[#0566d9]/10 hover:bg-[#0566d9]/20 border border-[#0566d9]/20 text-[#adc6ff] rounded-xl p-3.5 flex flex-col items-center gap-2 no-underline transition-colors group">
+        <span class="material-symbols-outlined text-[24px] group-hover:scale-110 transition-transform">fact_check</span>
+        <span class="font-['Inter'] text-xs font-semibold text-center">Pending Issues</span>
+      </a>
+      <a href="{{ url_for('admin_users', status='pending') }}" class="bg-[#f59e0b]/10 hover:bg-[#f59e0b]/20 border border-[#f59e0b]/20 text-[#f59e0b] rounded-xl p-3.5 flex flex-col items-center gap-2 no-underline transition-colors group">
+        <span class="material-symbols-outlined text-[24px] group-hover:scale-110 transition-transform">person_add</span>
+        <span class="font-['Inter'] text-xs font-semibold text-center">Approve Users</span>
+      </a>
+      <a href="{{ url_for('admin_analytics') }}" class="bg-[#1f2937] hover:bg-[#1a2333] border border-[#1f2937] text-[#dbe2f8] rounded-xl p-3.5 flex flex-col items-center gap-2 no-underline transition-colors group">
+        <span class="material-symbols-outlined text-[24px] group-hover:scale-110 transition-transform">analytics</span>
+        <span class="font-['Inter'] text-xs font-semibold text-center">Analytics</span>
+      </a>
+      <a href="{{ url_for('admin_promote') }}" class="bg-[#1f2937] hover:bg-[#1a2333] border border-[#1f2937] text-[#dbe2f8] rounded-xl p-3.5 flex flex-col items-center gap-2 no-underline transition-colors group">
+        <span class="material-symbols-outlined text-[24px] group-hover:scale-110 transition-transform">upgrade</span>
+        <span class="font-['Inter'] text-xs font-semibold text-center">Promote</span>
+      </a>
     </div>
   </div>
 
-  <div class="dashboard-grid">
+  <!-- Lower panels -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
     <!-- Pending Approvals -->
     {% if pending_users %}
-    <div class="dash-section glass-card">
-      <div class="section-header">
-        <h3><i class="fa-solid fa-user-clock"></i> Pending Approvals</h3>
-        <a href="{{ url_for('admin_users', status='pending') }}" class="btn-link">View All</a>
+    <div class="bg-[#101827] rounded-2xl border border-[#f59e0b]/20 shadow-lg overflow-hidden">
+      <div class="bg-[#1a2333]/50 border-b border-[#1f2937]/50 px-5 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-[#f59e0b] text-[18px]">person_add</span>
+          <h3 class="font-['Inter'] text-sm font-bold text-white">Pending Approvals</h3>
+        </div>
+        <a href="{{ url_for('admin_users', status='pending') }}" class="font-['Inter'] text-xs text-[#8b94ac] hover:text-white transition-colors no-underline">View All</a>
       </div>
-      {% for u in pending_users %}
-      <div class="approval-item">
-        <div class="user-info-mini">
-          {% if u.get('profile_image_url') %}
-          <img src="{{ u.profile_image_url }}" alt="Profile" class="user-avatar">
-          {% else %}
-          <div class="user-avatar-placeholder"><i class="fa-solid fa-user"></i></div>
-          {% endif %}
-          <div>
-            <strong>{{ u.name }}</strong>
-            <p class="text-sm text-muted">{{ u.email }}</p>
-            <p class="text-sm">{{ u.user_type|title }}{% if u.year %} — {{ u.year }} Year{% endif %}{% if u.trade %} —
-              {{ u.trade }}{% endif %}</p>
+      <div class="divide-y divide-[#1f2937]/30">
+        {% for u in pending_users %}
+        <div class="flex items-center justify-between gap-3 px-5 py-4">
+          <div class="flex items-center gap-3 min-w-0">
+            {% if u.get('profile_image_url') %}
+              <img src="{{ u.profile_image_url }}" class="w-9 h-9 rounded-full object-cover flex-shrink-0">
+            {% else %}
+              <div class="w-9 h-9 rounded-full bg-[#1f2937] flex items-center justify-center flex-shrink-0">
+                <span class="material-symbols-outlined text-[18px] text-[#4a4455]">person</span>
+              </div>
+            {% endif %}
+            <div class="flex flex-col min-w-0">
+              <strong class="font-['Inter'] text-sm text-white truncate">{{ u.name }}</strong>
+              <span class="font-['Inter'] text-xs text-[#8b94ac] truncate">{{ u.user_type|title }}{% if u.year %} — {{ u.year }} Year{% endif %}{% if u.trade %} — {{ u.trade }}{% endif %}</span>
+            </div>
+          </div>
+          <div class="flex gap-2 flex-shrink-0">
+            <form method="POST" action="{{ url_for('admin_approve_user', user_id=u.id) }}" style="display:inline;">
+              <button class="bg-[#10b981]/10 hover:bg-[#10b981]/20 border border-[#10b981]/20 text-[#10b981] w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer transition-colors">
+                <span class="material-symbols-outlined text-[16px]">check</span>
+              </button>
+            </form>
+            <form method="POST" action="{{ url_for('admin_reject_user', user_id=u.id) }}" style="display:inline;" onsubmit="return confirm('Reject this user?')">
+              <button class="bg-[#93000a]/10 hover:bg-[#93000a]/20 border border-[#93000a]/20 text-[#ffb4ab] w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer transition-colors">
+                <span class="material-symbols-outlined text-[16px]">close</span>
+              </button>
+            </form>
           </div>
         </div>
-        <div class="approval-actions">
-          <form method="POST" action="{{ url_for('admin_approve_user', user_id=u.id) }}" style="display:inline;">
-            <button class="btn-sm btn-success"><i class="fa-solid fa-check"></i> Approve</button>
-          </form>
-          <form method="POST" action="{{ url_for('admin_reject_user', user_id=u.id) }}" style="display:inline;">
-            <button class="btn-sm btn-danger" onclick="return confirm('Reject this user?')"><i
-                class="fa-solid fa-xmark"></i></button>
-          </form>
-        </div>
+        {% endfor %}
       </div>
-      {% endfor %}
     </div>
     {% endif %}
 
     <!-- Overdue Books -->
     {% if overdue_items %}
-    <div class="dash-section glass-card">
-      <div class="section-header">
-        <h3><i class="fa-solid fa-triangle-exclamation text-danger"></i> Overdue Books</h3>
+    <div class="bg-[#101827] rounded-2xl border border-[#93000a]/20 shadow-lg overflow-hidden">
+      <div class="bg-[#1a2333]/50 border-b border-[#1f2937]/50 px-5 py-4 flex items-center gap-2">
+        <span class="material-symbols-outlined text-[#ffb4ab] text-[18px]">warning</span>
+        <h3 class="font-['Inter'] text-sm font-bold text-white">Overdue Books</h3>
       </div>
-      {% for b in overdue_items %}
-      <div class="overdue-item">
-        <div>
-          <strong>{{ b.book.get('title','') }}</strong>
-          <p class="text-sm text-muted">{{ b.user.get('name','') }} — {{ b.user.get('email','') }}</p>
-          <p class="text-sm">Due: {{ fmt_date(b.due_date) }}</p>
+      <div class="divide-y divide-[#1f2937]/30">
+        {% for b in overdue_items %}
+        <div class="flex items-center justify-between gap-3 px-5 py-4">
+          <div class="flex flex-col min-w-0">
+            <strong class="font-['Inter'] text-sm text-white truncate">{{ b.book.get('title','') }}</strong>
+            <span class="font-['Inter'] text-xs text-[#8b94ac]">{{ b.user.get('name','') }} — Due: {{ fmt_date(b.due_date) }}</span>
+          </div>
+          <span class="text-[#ffb4ab] bg-[#93000a]/10 border border-[#93000a]/20 px-2.5 py-1 rounded-lg text-xs font-bold flex-shrink-0">₹{{ b.fine }}</span>
         </div>
-        <span class="fine-badge">₹{{ b.fine }}</span>
+        {% endfor %}
       </div>
-      {% endfor %}
     </div>
     {% endif %}
+
   </div>
 
   <!-- Recent Borrows -->
-  <div class="dash-section glass-card mt-20">
-    <div class="section-header">
-      <h3><i class="fa-solid fa-clock-rotate-left"></i> Recent Borrows</h3>
-      <a href="{{ url_for('admin_borrows') }}" class="btn-link">View All</a>
+  <div class="bg-[#101827] rounded-2xl border border-[#1f2937]/30 shadow-lg overflow-hidden">
+    <div class="bg-[#1a2333]/50 border-b border-[#1f2937]/50 px-5 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-[#7c3aed] text-[18px]">history</span>
+        <h3 class="font-['Inter'] text-sm font-bold text-white">Recent Borrows</h3>
+      </div>
+      <a href="{{ url_for('admin_borrows') }}" class="font-['Inter'] text-xs text-[#8b94ac] hover:text-white transition-colors no-underline">View All</a>
     </div>
-    <!-- Skeleton rows while table loads -->
-    <div class="table-wrap" id="skelBorrows" aria-hidden="true">
-      <table class="lib-table">
-        <thead><tr><th>User</th><th>Book</th><th>Status</th><th>Date</th><th>Fine</th></tr></thead>
-        <tbody>
-          {% for _ in range(5) %}
-          <tr class="skeleton-row">
-            <td><div class="skeleton-cell skeleton"></div></td>
-            <td><div class="skeleton-cell-sm skeleton"></div></td>
-            <td><div class="skeleton-cell-xs skeleton"></div></td>
-            <td><div class="skeleton-cell-xs skeleton"></div></td>
-            <td><div class="skeleton-cell-xs skeleton"></div></td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+
+    <!-- Skeleton -->
+    <div id="skelBorrows" class="divide-y divide-[#1f2937]/20">
+      {% for _ in range(5) %}
+      <div class="flex items-center gap-4 px-5 py-4 animate-pulse">
+        <div class="h-4 w-1/4 rounded bg-[#1f2937]"></div>
+        <div class="h-4 w-1/3 rounded bg-[#1f2937]"></div>
+        <div class="h-5 w-20 rounded-full bg-[#1f2937] ml-auto"></div>
+      </div>
+      {% endfor %}
     </div>
+
     <!-- Real table -->
-    <div class="table-wrap" id="realBorrows" style="display:none;">
-      <table class="lib-table">
+    <div id="realBorrows" style="display:none;" class="overflow-x-auto">
+      <table class="w-full text-left border-collapse min-w-[600px]">
         <thead>
-          <tr><th>User</th><th>Book</th><th>Status</th><th>Date</th><th>Fine</th></tr>
+          <tr class="bg-[#1a2333]/30 text-[#8b94ac] font-['Inter'] text-xs font-semibold uppercase tracking-wider border-b border-[#1f2937]/50">
+            <th class="p-4">User</th>
+            <th class="p-4">Book</th>
+            <th class="p-4">Status</th>
+            <th class="p-4">Date</th>
+            <th class="p-4">Fine</th>
+          </tr>
         </thead>
-        <tbody>
+        <tbody class="divide-y divide-[#1f2937]/30 font-['Inter'] text-sm">
           {% for b in recent_borrows %}
-          <tr>
-            <td>{{ b.user.get('name','') }}</td>
-            <td>{{ b.book.get('title','') }}</td>
-            <td><span class="status-badge status-{{ b.status }}">{{ b.status.replace('_',' ').title() }}</span></td>
-            <td>{{ fmt_date(b.created_at) }}</td>
-            <td>{% if b.current_fine > 0 %}<span class="text-danger">₹{{ b.current_fine }}</span>{% else %}—{% endif %}</td>
+          <tr class="hover:bg-[#1a2333]/20 transition-colors">
+            <td class="p-4 text-white">{{ b.user.get('name','') }}</td>
+            <td class="p-4 text-[#dbe2f8]">{{ b.book.get('title','') }}</td>
+            <td class="p-4">
+              <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider
+                {% if b.status == 'issued' %}bg-[#10b981]/10 text-[#10b981] border border-[#10b981]/20
+                {% elif b.status == 'returned' %}bg-[#1f2937] text-[#8b94ac]
+                {% elif b.status == 'approved_pending_issue' %}bg-[#f59e0b]/10 text-[#f59e0b] border border-[#f59e0b]/20
+                {% elif b.status == 'return_pending' %}bg-[#0566d9]/10 text-[#adc6ff] border border-[#0566d9]/20
+                {% else %}bg-[#1f2937] text-[#8b94ac]{% endif %}">
+                {{ b.status.replace('_',' ').title() }}
+              </span>
+            </td>
+            <td class="p-4 text-[#8b94ac] text-xs whitespace-nowrap">{{ fmt_date(b.created_at) }}</td>
+            <td class="p-4">{% if b.current_fine > 0 %}<span class="text-[#ffb4ab] font-bold">₹{{ b.current_fine }}</span>{% else %}<span class="text-[#1f2937]">—</span>{% endif %}</td>
           </tr>
           {% else %}
-          <tr><td colspan="5" class="empty-td">No recent borrows</td></tr>
+          <tr><td colspan="5" class="p-10 text-center">
+            <div class="flex flex-col items-center gap-3">
+              <span class="material-symbols-outlined text-[40px] text-[#1f2937]">history</span>
+              <span class="text-[#8b94ac] font-['Inter'] text-sm">No recent borrows</span>
+            </div>
+          </td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -231,7 +225,6 @@ Credit is required if you use any part of this code.
   </div>
 
   <script>
-  // Reveal real borrows table on DOMContentLoaded
   (function(){
     function showBorrows(){
       var s=document.getElementById('skelBorrows'),r=document.getElementById('realBorrows');

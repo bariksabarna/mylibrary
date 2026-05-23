@@ -1,550 +1,703 @@
-<!--
-Copyright © Sabarna Barik
-Non-commercial educational use only. Credit required.
--->
 {% extends 'base.html' %}
 {% block title %}Counter Issue — MyLibrary{% endblock %}
+
+{% block extra_head %}
+<style>
+    .glass-panel {
+        background: rgba(18, 24, 39, 0.7);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .tab-active {
+        border-bottom: 2px solid #d2bbff;
+        color: #d2bbff;
+    }
+    .glow-hover:hover {
+        box-shadow: 0 0 30px rgba(124, 58, 237, 0.12);
+    }
+    /* Allow dropdowns to overflow their parent panels */
+    .search-panel {
+        overflow: visible !important;
+    }
+</style>
+{% endblock %}
 
 {% block content %}
 {% set issue_count = pending_issues|length %}
 {% set return_count = pending_returns|length %}
-<div class="page-container">
-  <div class="page-header">
-    <h1><i class="fa-solid fa-shop"></i> Counter Issue — Walk-in Book Assignment</h1>
-    <a href="{{ url_for('admin_dashboard') }}" class="btn-outline"><i class="fa-solid fa-arrow-left"></i> Dashboard</a>
-  </div>
 
-  <!-- ══ TOAST NOTIFICATION ══ -->
-  <div id="toastMsg" style="
-    position: fixed; top: 20px; right: 20px; z-index: 9999;
-    display: none; max-width: 380px;
-  ">
-    <div id="toastInner" style="
-      padding: 14px 20px; border-radius: 12px; font-size: 0.9rem;
-      backdrop-filter: blur(20px); display: flex; align-items: center; gap: 10px;
-      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
-    ">
-      <i id="toastIcon"></i>
-      <span id="toastText"></span>
+<!-- Header Section -->
+<header class="mb-section-gap flex flex-col md:flex-row md:justify-between md:items-end gap-4 mt-6">
+    <div>
+        <h1 class="font-headline-xl text-headline-xl text-on-surface">Transaction Counter</h1>
+        <p class="font-body-lg text-body-lg text-on-surface-variant mt-2">Manage physical inventory movement and student requests.</p>
     </div>
-  </div>
-
-  <!-- ══ PENDING REQUESTS PANEL ══ -->
-  {% if issue_count > 0 or return_count > 0 %}
-  <div class="glass-card pending-panel">
-    <div class="pending-header">
-      <div class="pending-title">
-        <i class="fa-solid fa-list-check"></i>
-        <h3>Pending Requests</h3>
-      </div>
-      <div class="pending-meta">
-        <span id="pendingCount" class="pending-count">{{ issue_count + return_count }} total</span>
-      </div>
-    </div>
-
-    <!-- Search bar -->
-    <div class="pending-search">
-      <i class="fa-solid fa-search"></i>
-      <input type="text" id="pendingSearch" class="glass-input" placeholder="Search by name, token, or book title..." oninput="filterPendingList()">
-    </div>
-
-    <!-- Pending Issue List -->
-    <div id="pendingIssueList" class="pending-section">
-      <div class="pending-section-title pending-issue">
-        <i class="fa-solid fa-hand-holding-hand"></i>
-        <span>Pending Issue</span>
-        <span class="pending-pill">{{ issue_count }}</span>
-      </div>
-      {% if pending_issues %}
-        {% for issue in pending_issues %}
-        <a href="{{ url_for('admin_process_token', token=issue.token) }}" class="pending-row pending-issue" data-search="{{ issue.user.get('name','') }} {{ issue.token }} {{ issue.book.get('title','') }}">
-          <div class="pending-user">
-            {% if issue.user.get('profile_image_url') %}
-              <img src="{{ issue.user.profile_image_url }}" class="pending-avatar" loading="lazy">
-            {% else %}
-              <div class="pending-avatar pending-avatar-fallback"><i class="fa-solid fa-user"></i></div>
-            {% endif %}
-            <div class="pending-user-info">
-              <div class="pending-name">{{ issue.user.get('name','Unknown')|title }}</div>
-              <div class="pending-sub">{{ issue.user.get('user_type','') | title }}{% if issue.user.get('year') %} · {{ issue.user.year }} Year{% endif %}</div>
-              <div class="pending-sub">{{ issue.user.get('reg_number','') }}</div>
-            </div>
-          </div>
-          <div class="pending-book">
-            {% if issue.book.get('cover_url') %}
-              <img src="{{ issue.book.cover_url }}" class="pending-cover" loading="lazy">
-            {% else %}
-              <div class="pending-cover pending-cover-fallback"><i class="fa-solid fa-book"></i></div>
-            {% endif %}
-            <div>
-              <div class="pending-book-title">{{ issue.book.get('title','') }}</div>
-              <div class="pending-sub">{{ issue.book.get('author','') }}</div>
-            </div>
-          </div>
-          <div class="pending-token">
-            <code>{{ issue.token }}</code>
-            <i class="fa-solid fa-chevron-right"></i>
-          </div>
+    <div class="flex space-x-3">
+        <a href="{{ url_for('admin_dashboard') }}" class="glass-panel px-4 py-2 rounded-xl flex items-center space-x-2 text-on-surface hover:text-primary transition-colors no-underline">
+            <span class="material-symbols-outlined text-primary">arrow_back</span>
+            <span class="font-label-muted text-label-muted uppercase">Dashboard</span>
         </a>
-        {% endfor %}
-      {% else %}
-        <div id="noIssueMsg" style="text-align:center;padding:14px;color:var(--text-muted);">
-          No pending issue requests right now
-        </div>
-      {% endif %}
     </div>
+</header>
 
-    <!-- Pending Return List -->
-    <div id="pendingReturnList" class="pending-section">
-      <div class="pending-section-title pending-return">
-        <i class="fa-solid fa-rotate-left"></i>
-        <span>Pending Return</span>
-        <span class="pending-pill">{{ return_count }}</span>
-      </div>
-      {% if pending_returns %}
-        {% for ret in pending_returns %}
-        <a href="{{ url_for('admin_process_token', token=ret.return_token) }}" class="pending-row pending-return" data-search="{{ ret.user.get('name','') }} {{ ret.return_token }} {{ ret.book.get('title','') }}">
-          <div class="pending-user">
-            {% if ret.user.get('profile_image_url') %}
-              <img src="{{ ret.user.profile_image_url }}" class="pending-avatar" loading="lazy">
-            {% else %}
-              <div class="pending-avatar pending-avatar-fallback"><i class="fa-solid fa-user"></i></div>
-            {% endif %}
-            <div class="pending-user-info">
-              <div class="pending-name">{{ ret.user.get('name','Unknown')|title }}</div>
-              <div class="pending-sub">{{ ret.user.get('user_type','') | title }}{% if ret.user.get('year') %} · {{ ret.user.year }} Year{% endif %}</div>
-              <div class="pending-sub">{{ ret.user.get('reg_number','') }}</div>
-            </div>
-          </div>
-          <div class="pending-book">
-            {% if ret.book.get('cover_url') %}
-              <img src="{{ ret.book.cover_url }}" class="pending-cover" loading="lazy">
-            {% else %}
-              <div class="pending-cover pending-cover-fallback"><i class="fa-solid fa-book"></i></div>
-            {% endif %}
-            <div>
-              <div class="pending-book-title">{{ ret.book.get('title','') }}</div>
-              <div class="pending-sub">{{ ret.book.get('author','') }}</div>
-            </div>
-          </div>
-          <div class="pending-fine">
-            {% if ret.fine and ret.fine > 0 %}
-              <span class="fine-badge">Fine: ₹{{ ret.fine }}</span>
-            {% else %}
-              <span class="fine-badge ok">No Fine</span>
-            {% endif %}
-          </div>
-          <div class="pending-token">
-            <code>{{ ret.return_token }}</code>
-            <i class="fa-solid fa-chevron-right"></i>
-          </div>
-        </a>
-        {% endfor %}
-      {% else %}
-        <div id="noReturnMsg" style="text-align:center;padding:14px;color:var(--text-muted);">
-          No pending return requests right now
-        </div>
-      {% endif %}
+<!-- Bento Grid Stats -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-gutter mb-section-gap">
+    <div class="glass-panel p-6 rounded-xl glow-hover transition-all border-l-4 border-primary">
+        <p class="font-label-muted text-label-muted text-on-surface-variant uppercase tracking-wider">Pending Issues</p>
+        <h2 class="font-headline-lg text-headline-lg text-primary mt-1">{{ issue_count }}</h2>
     </div>
-  </div>
-  {% endif %}
-
-  <!-- Two-panel layout -->
-  <div class="counter-grid">
-
-    <!-- ══ PANEL 1: Student Search ══ -->
-    <div class="glass-card counter-panel">
-      <h3 class="panel-title"><i class="fa-solid fa-user-magnifying-glass"></i> Step 1 — Find Student / Teacher</h3>
-      <div class="search-box">
-        <i class="fa-solid fa-search search-icon"></i>
-        <input type="text" id="studentSearchInput" class="glass-input" style="width: 100%; padding-left: 36px;" placeholder="Type name or library number (eg 1,60,30)..." autocomplete="off" aria-label="Search student or teacher">
-        <div id="studentDropdown" class="live-dropdown hidden"></div>
-      </div>
-
-      <!-- Selected student card -->
-      <div id="studentCard" class="selected-card hidden">
-        <div class="selected-card-inner">
-          <img id="studentPhoto" src="" alt="Profile photo" class="selected-avatar" loading="lazy">
-          <div class="selected-info" style="flex:1;">
-            <div class="selected-name" id="studentName"></div>
-            <div class="selected-meta" id="studentMeta"></div>
-            <div id="studentWarnings"></div>
-          </div>
-          <button class="clear-btn" onclick="clearStudent()" title="Clear selection"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-      </div>
+    <div class="glass-panel p-6 rounded-xl glow-hover transition-all border-l-4 border-tertiary">
+        <p class="font-label-muted text-label-muted text-on-surface-variant uppercase tracking-wider">Pending Returns</p>
+        <h2 class="font-headline-lg text-headline-lg text-tertiary mt-1">{{ return_count }}</h2>
     </div>
-
-    <!-- ══ PANEL 2: Book Search ══ -->
-    <div class="glass-card counter-panel">
-      <h3 class="panel-title"><i class="fa-solid fa-book-open-reader"></i> Step 2 — Find Book</h3>
-      <div class="search-box">
-        <i class="fa-solid fa-search search-icon"></i>
-        <input type="text" id="bookSearchInput" class="glass-input" style="width: 100%; padding-left: 36px;" placeholder="Type book title or author..." autocomplete="off" aria-label="Search book">
-        <div id="bookDropdown" class="live-dropdown hidden"></div>
-      </div>
-
-      <!-- Selected book card -->
-      <div id="bookCard" class="selected-card hidden">
-        <div class="selected-card-inner">
-          <img id="bookCover" src="" alt="Book cover" class="selected-cover" loading="lazy">
-          <div class="selected-info">
-            <div class="selected-name" id="bookTitle"></div>
-            <div class="selected-meta" id="bookMeta"></div>
-            <div id="bookStockBadge"></div>
-          </div>
-          <button class="clear-btn" onclick="clearBook()" title="Clear selection"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-      </div>
+    <div class="glass-panel p-6 rounded-xl glow-hover transition-all border-l-4 border-secondary">
+        <p class="font-label-muted text-label-muted text-on-surface-variant uppercase tracking-wider">Total Pending</p>
+        <h2 class="font-headline-lg text-headline-lg text-on-surface mt-1">{{ issue_count + return_count }}</h2>
     </div>
-  </div>
-
-  <!-- ══ MANUAL RETURN (NO BOOK SELECT) ══ -->
-  <div class="glass-card counter-panel manual-return-panel">
-    <h3 class="panel-title"><i class="fa-solid fa-rotate-left"></i> Manual Return — Select Student Only</h3>
-    <div class="manual-search">
-      <i class="fa-solid fa-search"></i>
-      <input type="text" id="manualStudentSearch" class="glass-input" placeholder="Search student name or library number..." autocomplete="off" aria-label="Search student for manual return">
-      <div id="manualStudentDropdown" class="live-dropdown hidden"></div>
-    </div>
-    <div id="studentActiveBorrows" class="manual-return-list">
-      <div class="manual-return-placeholder"></div>
-    </div>
-  </div>
-
-  <!-- Manual return is handled from Step 1: select student, then use Active Borrows list -->
-
-  <!-- ══ ISSUE BUTTON ══ -->
-  <div id="issueSection" class="glass-card issue-action hidden">
-    <div class="issue-summary">
-      <span id="issueSummaryText">Ready to issue</span>
-    </div>
-    <!-- Override warning section (shown only when there are warnings) -->
-    <div id="warningOverride" class="hidden">
-      <label class="override-label">
-        <input type="checkbox" id="overrideConfirm" aria-label="Acknowledge warnings and proceed">
-        <span>⚠️ I acknowledge the warning(s) above and choose to proceed anyway</span>
-      </label>
-    </div>
-    <div class="issue-actions">
-      <button id="issueBtn" class="btn-primary btn-lg" onclick="doCounterIssue()">
-        <i class="fa-solid fa-hand-holding-hand"></i> Issue Now (Counter)
-      </button>
-      <button id="returnBtn" class="btn-warning btn-lg" onclick="doCounterReturn()">
-        <i class="fa-solid fa-rotate-left"></i> Return Now (Counter)
-      </button>
-    </div>
-  </div>
-
-  <!-- ══ SUCCESS RESULT ══ -->
-  <div id="successResult" class="glass-card issue-success hidden">
-    <div class="success-icon"><i class="fa-solid fa-circle-check"></i></div>
-    <h2>Book Issued Successfully!</h2>
-    <p id="successMsg"></p>
-    <div class="success-actions">
-      <button class="btn-primary" onclick="resetCounter()"><i class="fa-solid fa-rotate-right"></i> Issue Another Book</button>
-    </div>
-  </div>
 </div>
 
-<style>
-.counter-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:1.5rem;}
-@media(max-width:768px){.counter-grid{grid-template-columns:1fr;}}
-.counter-panel{padding:1.5rem;position:relative;z-index:1;}
-.search-box{position:relative;z-index:2;}
-.panel-title{font-size:1rem;font-weight:700;margin-bottom:.4rem;display:flex;align-items:center;gap:.5rem;color:#2dd4bf;}
-.panel-hint{margin:0 0 .9rem 0;font-size:.85rem;color:var(--text-muted);}
-.search-box{position:relative;}
-.search-icon{position:absolute;left:.9rem;top:50%;transform:translateY(-50%);color:rgba(255,255,255,.4);pointer-events:none;}
-#studentSearchInput,#bookSearchInput{padding-left:2.5rem;}
-.live-dropdown{position:absolute;top:calc(100% + .3rem);left:0;right:0;background:rgba(15,25,50,.97);border:1px solid rgba(45,212,191,.3);border-radius:12px;max-height:min(50vh,280px);overflow-y:auto;overscroll-behavior:contain;z-index:4000;box-shadow:0 8px 32px rgba(0,0,0,.5);backdrop-filter:blur(16px);-webkit-overflow-scrolling:touch;padding-right:4px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,0.3) transparent;}
-.live-dropdown::-webkit-scrollbar{width:8px;}
-.live-dropdown::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.2);border-radius:10px;}
-.live-dropdown::-webkit-scrollbar-track{background:transparent;}
-.drop-item{padding:.75rem 1rem;cursor:pointer;display:flex;align-items:center;gap:.75rem;border-bottom:1px solid rgba(255,255,255,.05);transition:background .15s;}
-.drop-item:hover{background:rgba(45,212,191,.12);}
-.drop-item:last-child{border-bottom:none;}
-.drop-avatar{width:36px;height:36px;border-radius:50%;object-fit:cover;}
-.drop-avatar-placeholder{width:36px;height:36px;border-radius:50%;background:rgba(45,212,191,.2);display:flex;align-items:center;justify-content:center;color:#2dd4bf;flex-shrink:0;}
-.drop-cover{width:36px;height:48px;object-fit:cover;border-radius:4px;flex-shrink:0;}
-.drop-name{font-weight:600;font-size:.9rem;}
-.drop-sub{font-size:.78rem;color:rgba(255,255,255,.5);}
-.drop-badge{font-size:.72rem;padding:.15rem .5rem;border-radius:99px;margin-left:auto;flex-shrink:0;}
-.drop-badge.avail{background:rgba(34,197,94,.2);color:#22c55e;}
-.drop-badge.unavail{background:rgba(239,68,68,.2);color:#ef4444;}
-.selected-card{margin-top:1rem;background:rgba(45,212,191,.07);border:1px solid rgba(45,212,191,.2);border-radius:12px;overflow:hidden;}
-.selected-card-inner{display:flex;align-items:center;gap:1rem;padding:1rem;position:relative;}
-.selected-avatar{width:80px;height:80px;border-radius:50%;object-fit:cover;border:2px solid rgba(45,212,191,.4);flex-shrink:0;}
-.selected-cover{width:44px;height:60px;object-fit:cover;border-radius:6px;flex-shrink:0;}
-.selected-name{font-weight:700;font-size:1rem;margin-bottom:.2rem;}
-.selected-meta{font-size:.8rem;color:rgba(255,255,255,.6);line-height:1.5;}
-.manual-return-panel{margin-bottom:1.5rem;position:relative;z-index:0;}
-.manual-search{position:relative;margin:0 0 10px 0;}
-.manual-search i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:.85rem;}
-.manual-search input{padding-left:36px;}
-.manual-return-list{padding:12px;border-radius:12px;border:1px dashed rgba(255,255,255,0.12);background:rgba(255,255,255,0.02);}
-.manual-return-placeholder{font-size:.85rem;color:var(--text-muted);text-align:center;padding:6px 0;}
-.clear-btn{position:absolute;top:.6rem;right:.6rem;background:rgba(239,68,68,.15);border:none;color:#ef4444;width:28px;height:28px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s;}
-.clear-btn:hover{background:rgba(239,68,68,.3);}
-.warn-badge{display:inline-block;margin-top:.4rem;font-size:.75rem;padding:.2rem .6rem;border-radius:99px;}
-.warn-badge.orange{background:rgba(245,158,11,.2);color:#f59e0b;}
-.warn-badge.red{background:rgba(239,68,68,.2);color:#ef4444;}
-.issue-action{display:flex;flex-direction:column;gap:1rem;padding:1.5rem;align-items:center;}
-.issue-summary{font-size:1rem;font-weight:600;text-align:center;}
-.override-label{display:flex;align-items:flex-start;gap:.6rem;cursor:pointer;font-size:.9rem;color:#f59e0b;}
-#issueBtn{min-width:220px;font-size:1.05rem;padding:.85rem 2rem;}
-#returnBtn{min-width:220px;font-size:1.05rem;padding:.85rem 2rem;}
-#issueBtn:disabled{opacity:.4;cursor:not-allowed;}
-.issue-actions{display:flex;gap:.8rem;flex-wrap:wrap;justify-content:center;}
-.issue-success{padding:2.5rem;text-align:center;}
-.success-icon{font-size:3.5rem;color:#22c55e;margin-bottom:1rem;}
-.success-actions{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;}
-.hidden{display:none !important;}
-.btn-warning{background:rgba(245,158,11,0.15);border:1px solid rgba(245,158,11,0.3);color:#f59e0b;padding:10px 18px;border-radius:var(--radius-sm);cursor:pointer;font-family:inherit;font-weight:600;display:inline-flex;align-items:center;gap:8px;transition:all .2s;}
-.btn-warning:hover{background:rgba(245,158,11,0.25);}
-/* Manual return */
-.manual-return{margin:0 0 1.5rem 0;}
-.manual-hint{margin:.2rem 0 .9rem 0;color:var(--text-muted);font-size:.85rem;}
-.manual-row{display:flex;gap:10px;flex-wrap:wrap;}
-.manual-row input{flex:1;min-width:220px;}
-/* Pending panel */
-.pending-panel{margin-bottom:24px;padding:20px;}
-.pending-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:12px;flex-wrap:wrap;}
-.pending-title{display:flex;align-items:center;gap:10px;color:var(--accent);}
-.pending-title h3{margin:0;font-size:1.05rem;}
-.pending-count{font-size:.8rem;color:var(--text-muted);}
-.pending-search{position:relative;margin-bottom:14px;}
-.pending-search i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:.85rem;}
-.pending-search input{padding-left:36px;}
-.pending-section{padding:6px 0 0;}
-.pending-section-title{display:flex;align-items:center;gap:8px;margin:4px 0 12px;font-weight:700;font-size:.9rem;}
-.pending-section-title.pending-issue{color:var(--accent);}
-.pending-section-title.pending-return{color:#f59e0b;}
-.pending-pill{background:rgba(255,255,255,0.08);color:#fff;font-size:.75rem;padding:2px 8px;border-radius:999px;border:1px solid rgba(255,255,255,0.15);}
-.pending-section{background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.06);border-radius:14px;padding:12px;margin-bottom:12px;width:100%;}
-.pending-row{display:grid;grid-template-columns:1.2fr 1.2fr auto auto;gap:14px;align-items:center;padding:12px 14px;margin-bottom:10px;border-radius:12px;text-decoration:none;color:inherit;transition:all .2s;border:1px solid rgba(255,255,255,0.08);background:rgba(8,14,30,0.55);width:100%;}
-.pending-row.pending-issue{border-color:rgba(0,212,170,0.18);}
-.pending-row.pending-return{border-color:rgba(245,158,11,0.18);}
-.pending-row:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(0,0,0,0.25);}
-.pending-row.pending-issue:hover{background:rgba(0,212,170,0.08);border-color:rgba(0,212,170,0.35);}
-.pending-row.pending-return:hover{background:rgba(245,158,11,0.08);border-color:rgba(245,158,11,0.35);}
-.pending-user{display:flex;gap:12px;align-items:center;min-width:0;}
-.pending-avatar{width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid rgba(255,255,255,0.2);flex-shrink:0;display:flex;align-items:center;justify-content:center;}
-.pending-avatar-fallback{background:rgba(255,255,255,0.08);color:var(--text-muted);}
-.pending-user-info{min-width:0;}
-.pending-name{font-weight:700;font-size:.95rem;color:#fff;}
-.pending-sub{font-size:.78rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.pending-book{display:flex;gap:10px;align-items:center;min-width:0;}
-.pending-cover{width:36px;height:50px;border-radius:6px;object-fit:cover;flex-shrink:0;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;color:var(--text-muted);}
-.pending-book-title{font-weight:600;font-size:.9rem;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.pending-token{display:flex;align-items:center;gap:8px;color:var(--text-muted);justify-self:end;}
-.pending-token code{font-size:.75rem;padding:5px 10px;border-radius:6px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.06);color:#fff;}
-.pending-fine{justify-self:end;}
-.pending-fine .fine-badge{background:rgba(239,68,68,0.15);color:#ef4444;padding:4px 10px;border-radius:8px;font-size:.78rem;font-weight:700;border:1px solid rgba(239,68,68,0.3);}
-.pending-fine .fine-badge.ok{background:rgba(34,197,94,0.12);color:#22c55e;border-color:rgba(34,197,94,0.3);}
-@media(max-width:980px){
-  .pending-row{grid-template-columns:1fr;}
-  .pending-token,.pending-fine{justify-self:start;}
-}
-</style>
+<!-- Tabs Navigation -->
+<div class="flex space-x-8 mb-6 border-b border-outline-variant/30">
+    <button class="pb-4 font-title-md text-title-md transition-all tab-active px-2" id="tab-issues" onclick="switchTab('issues')">
+        Pending Issues
+        {% if issue_count > 0 %}
+        <span class="ml-2 text-body-sm px-2 py-0.5 bg-primary-container rounded-full text-on-primary-container">{{ issue_count }}</span>
+        {% endif %}
+    </button>
+    <button class="pb-4 font-title-md text-title-md transition-all text-on-surface-variant hover:text-on-surface px-2" id="tab-returns" onclick="switchTab('returns')">
+        Pending Returns
+        {% if return_count > 0 %}
+        <span class="ml-2 text-body-sm px-2 py-0.5 bg-tertiary-container rounded-full text-on-tertiary-container">{{ return_count }}</span>
+        {% endif %}
+    </button>
+    <button class="pb-4 font-title-md text-title-md transition-all text-on-surface-variant hover:text-on-surface px-2" id="tab-manual" onclick="switchTab('manual')">
+        Walk-in / Manual
+    </button>
+</div>
+
+<!-- Table Container -->
+<div class="glass-panel rounded-2xl overflow-hidden shadow-2xl" id="pendingTableContainer">
+    <!-- Table Header Controls -->
+    <div class="p-4 flex flex-wrap gap-4 items-center justify-between bg-surface-container-low/50">
+        <div class="relative w-full md:w-96">
+            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline">search</span>
+            <input id="pendingSearch" oninput="filterPendingList()" class="w-full bg-[#060e1d] border border-outline-variant/30 rounded-xl py-2 pl-10 pr-4 text-body-sm focus:outline-none focus:border-primary transition-all text-on-surface" placeholder="Search Student Name, Token or Book..." type="text"/>
+        </div>
+        <div class="flex items-center space-x-3">
+            <button class="flex items-center space-x-2 px-4 py-2 rounded-lg bg-surface-container-high hover:bg-surface-container-highest transition-colors font-label-muted text-label-muted text-on-surface">
+                <span class="material-symbols-outlined text-[18px]">filter_list</span>
+                <span>FILTER</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Issues Table -->
+    <div class="overflow-x-auto" id="content-issues">
+        <table class="w-full text-left border-collapse">
+            <thead class="bg-surface-container-high/30">
+                <tr>
+                    <th class="p-4 font-label-muted text-label-muted text-on-surface-variant uppercase border-b border-outline-variant/20">Student</th>
+                    <th class="p-4 font-label-muted text-label-muted text-on-surface-variant uppercase border-b border-outline-variant/20">Book Identity</th>
+                    <th class="p-4 font-label-muted text-label-muted text-on-surface-variant uppercase border-b border-outline-variant/20">Token</th>
+                    <th class="p-4 font-label-muted text-label-muted text-on-surface-variant uppercase border-b border-outline-variant/20">Status</th>
+                    <th class="p-4 font-label-muted text-label-muted text-on-surface-variant uppercase border-b border-outline-variant/20 text-right">Action</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-outline-variant/10" id="issueTableBody">
+                {% if pending_issues %}
+                    {% for issue in pending_issues %}
+                    <tr class="hover:bg-surface-container-high/40 transition-colors group pending-row" data-search="{{ issue.user.get('name','')|lower }} {{ issue.token|lower }} {{ issue.book.get('title','')|lower }}">
+                        <td class="p-4">
+                            <div class="flex items-center space-x-3">
+                                {% if issue.user.get('profile_image_url') %}
+                                <div class="w-8 h-8 rounded overflow-hidden">
+                                    <img src="{{ issue.user.profile_image_url }}" class="w-full h-full object-cover">
+                                </div>
+                                {% else %}
+                                <div class="w-8 h-8 rounded bg-secondary-container/20 flex items-center justify-center text-secondary font-bold text-xs">{{ issue.user.get('name', '??')[:2]|upper }}</div>
+                                {% endif %}
+                                <div>
+                                    <div class="font-body-sm text-on-surface font-semibold">{{ issue.user.get('name', 'Unknown')|title }}</div>
+                                    <div class="text-[12px] text-outline">{{ issue.user.get('reg_number', 'N/A') }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="p-4">
+                            <div class="font-body-sm text-on-surface truncate max-w-[200px]" title="{{ issue.book.get('title', '') }}">{{ issue.book.get('title', 'Unknown Book') }}</div>
+                            <div class="text-[12px] text-outline truncate max-w-[200px]" title="{{ issue.book.get('author', '') }}">{{ issue.book.get('author', '') }}</div>
+                        </td>
+                        <td class="p-4">
+                            <span class="px-2 py-1 bg-surface-container-highest rounded text-[11px] font-mono text-primary">{{ issue.token }}</span>
+                        </td>
+                        <td class="p-4">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-secondary-container/10 text-secondary text-[11px] font-semibold border border-secondary/20">READY</span>
+                        </td>
+                        <td class="p-4 text-right">
+                            <a href="{{ url_for('admin_process_token', token=issue.token) }}" class="inline-block bg-primary text-on-primary px-4 py-1.5 rounded-lg font-label-muted text-label-muted hover:bg-primary-container transition-colors no-underline">ISSUE</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="5" class="p-8 text-center text-on-surface-variant font-body-sm">No pending issue requests found.</td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Returns Table -->
+    <div class="hidden overflow-x-auto" id="content-returns">
+        <table class="w-full text-left border-collapse">
+            <thead class="bg-surface-container-high/30">
+                <tr>
+                    <th class="p-4 font-label-muted text-label-muted text-on-surface-variant uppercase border-b border-outline-variant/20">Student</th>
+                    <th class="p-4 font-label-muted text-label-muted text-on-surface-variant uppercase border-b border-outline-variant/20">Book Identity</th>
+                    <th class="p-4 font-label-muted text-label-muted text-on-surface-variant uppercase border-b border-outline-variant/20">Token</th>
+                    <th class="p-4 font-label-muted text-label-muted text-on-surface-variant uppercase border-b border-outline-variant/20">Late Fee</th>
+                    <th class="p-4 font-label-muted text-label-muted text-on-surface-variant uppercase border-b border-outline-variant/20 text-right">Action</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-outline-variant/10" id="returnTableBody">
+                {% if pending_returns %}
+                    {% for ret in pending_returns %}
+                    <tr class="hover:bg-surface-container-high/40 transition-colors group pending-row" data-search="{{ ret.user.get('name','')|lower }} {{ ret.return_token|lower }} {{ ret.book.get('title','')|lower }}">
+                        <td class="p-4">
+                            <div class="flex items-center space-x-3">
+                                {% if ret.user.get('profile_image_url') %}
+                                <div class="w-8 h-8 rounded overflow-hidden">
+                                    <img src="{{ ret.user.profile_image_url }}" class="w-full h-full object-cover">
+                                </div>
+                                {% else %}
+                                <div class="w-8 h-8 rounded bg-tertiary-container/20 flex items-center justify-center text-tertiary font-bold text-xs">{{ ret.user.get('name', '??')[:2]|upper }}</div>
+                                {% endif %}
+                                <div>
+                                    <div class="font-body-sm text-on-surface font-semibold">{{ ret.user.get('name', 'Unknown')|title }}</div>
+                                    <div class="text-[12px] text-outline">{{ ret.user.get('reg_number', 'N/A') }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="p-4">
+                            <div class="font-body-sm text-on-surface truncate max-w-[200px]" title="{{ ret.book.get('title', '') }}">{{ ret.book.get('title', 'Unknown Book') }}</div>
+                            <div class="text-[12px] text-outline">Due: {{ fmt_date(ret.due_date) }}</div>
+                        </td>
+                        <td class="p-4">
+                            <span class="px-2 py-1 bg-surface-container-highest rounded text-[11px] font-mono text-tertiary">{{ ret.return_token }}</span>
+                        </td>
+                        <td class="p-4">
+                            {% set fee = calculate_fine(ret.due_date) %}
+                            {% if fee > 0 %}
+                                <span class="font-body-sm text-error font-mono">₹{{ fee }}</span>
+                            {% else %}
+                                <span class="font-body-sm text-emerald-400 font-mono">₹0</span>
+                            {% endif %}
+                        </td>
+                        <td class="p-4 text-right">
+                            <a href="{{ url_for('admin_process_token', token=ret.return_token) }}" class="inline-block bg-tertiary-container text-on-tertiary-container px-4 py-1.5 rounded-lg font-label-muted text-label-muted hover:opacity-90 transition-all no-underline">PROCESS</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="5" class="p-8 text-center text-on-surface-variant font-body-sm">No pending return requests found.</td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div><!-- end pendingTableContainer -->
+
+<!-- Walk-in / Manual Container -->
+<div id="content-manual" class="hidden space-y-6">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Find Student Panel -->
+        <div class="glass-panel search-panel p-6 rounded-2xl relative z-[30]" style="overflow:visible">
+            <h3 class="font-title-md text-title-md text-primary mb-2 flex items-center gap-2">
+                <span class="material-symbols-outlined">person_search</span>
+                Step 1 — Find Student / Teacher
+            </h3>
+            <p class="font-body-sm text-body-sm text-on-surface-variant mb-4">Search by student name or registration number.</p>
+            <div class="relative w-full" style="overflow:visible">
+                <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline">search</span>
+                <input id="studentSearchInput" class="w-full bg-[#060e1d] border border-outline-variant/30 rounded-xl py-3 pl-10 pr-4 text-body-sm focus:outline-none focus:border-primary transition-all text-on-surface" placeholder="Type name or registration number..." type="text" autocomplete="off"/>
+                <div id="studentDropdown" class="absolute left-0 right-0 top-full mt-2 bg-[#101827] border border-outline-variant/30 rounded-xl shadow-2xl overflow-y-auto max-h-60 z-[9999] hidden"></div>
+            </div>
+            
+            <!-- Selected Student Card -->
+            <div id="studentCard" class="mt-4 p-4 bg-[#7c3aed]/10 border border-[#7c3aed]/20 rounded-xl hidden flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <img id="studentPhoto" src="" class="w-16 h-16 rounded-full object-cover border-2 border-primary">
+                    <div>
+                        <div id="studentName" class="font-title-md text-title-md text-on-surface">Name</div>
+                        <div id="studentMeta" class="text-body-sm text-on-surface-variant">Details</div>
+                        <div id="studentWarnings" class="flex flex-wrap gap-1 mt-1"></div>
+                    </div>
+                </div>
+                <button onclick="clearStudent()" class="w-8 h-8 rounded-full bg-error/20 hover:bg-error/30 text-error flex items-center justify-center transition-colors">
+                    <span class="material-symbols-outlined text-[18px]">close</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Find Book Panel -->
+        <div class="glass-panel search-panel p-6 rounded-2xl relative z-[20]" style="overflow:visible">
+            <h3 class="font-title-md text-title-md text-primary mb-2 flex items-center gap-2">
+                <span class="material-symbols-outlined">menu_book</span>
+                Step 2 — Find Book
+            </h3>
+            <p class="font-body-sm text-body-sm text-on-surface-variant mb-4">Search by book title or author.</p>
+            <div class="relative w-full" style="overflow:visible">
+                <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline">search</span>
+                <input id="bookSearchInput" class="w-full bg-[#060e1d] border border-outline-variant/30 rounded-xl py-3 pl-10 pr-4 text-body-sm focus:outline-none focus:border-primary transition-all text-on-surface" placeholder="Type book title or author..." type="text" autocomplete="off"/>
+                <div id="bookDropdown" class="absolute left-0 right-0 top-full mt-2 bg-[#101827] border border-outline-variant/30 rounded-xl shadow-2xl overflow-y-auto max-h-60 z-[9999] hidden"></div>
+            </div>
+
+            <!-- Selected Book Card -->
+            <div id="bookCard" class="mt-4 p-4 bg-[#7c3aed]/10 border border-[#7c3aed]/20 rounded-xl hidden flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <img id="bookCover" src="" class="w-12 h-16 rounded object-cover border border-outline-variant/30">
+                    <div>
+                        <div id="bookTitle" class="font-title-md text-title-md text-on-surface line-clamp-1">Title</div>
+                        <div id="bookMeta" class="text-body-sm text-on-surface-variant">Author</div>
+                        <div id="bookStockBadge" class="mt-1"></div>
+                    </div>
+                </div>
+                <button onclick="clearBook()" class="w-8 h-8 rounded-full bg-error/20 hover:bg-error/30 text-error flex items-center justify-center transition-colors">
+                    <span class="material-symbols-outlined text-[18px]">close</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Borrows for Manual Return -->
+    <div class="glass-panel p-6 rounded-2xl relative z-[10]">
+        <h3 class="font-title-md text-title-md text-tertiary mb-4 flex items-center gap-2">
+            <span class="material-symbols-outlined">assignment_return</span>
+            Active Borrows / Manual Return
+        </h3>
+        <div id="studentActiveBorrows" class="space-y-3">
+            <p class="font-body-sm text-body-sm text-on-surface-variant text-center py-4">Select a student above to view active borrows for manual return.</p>
+        </div>
+    </div>
+
+    <!-- Issue/Return Actions Section -->
+    <div id="issueSection" class="glass-panel p-6 rounded-2xl hidden flex flex-col items-center gap-4 text-center">
+        <div class="font-title-md text-title-md text-on-surface" id="issueSummaryText">Ready to issue</div>
+        <div id="warningOverride" class="hidden">
+            <label class="inline-flex items-center gap-2 cursor-pointer text-[#f59e0b] font-body-sm bg-[#f59e0b]/10 border border-[#f59e0b]/20 px-4 py-2 rounded-xl">
+                <input type="checkbox" id="overrideConfirm" class="rounded border-[#f59e0b]/30 bg-transparent text-[#f59e0b] focus:ring-0">
+                <span>I acknowledge the warnings and want to override</span>
+            </label>
+        </div>
+        <div class="flex gap-4">
+            <button id="issueBtn" onclick="doCounterIssue()" class="bg-[#d2bbff] text-[#3f008e] font-title-md text-title-md px-6 py-3 rounded-xl hover:scale-[1.02] active:scale-[0.98] transition-all">
+                Issue Now (Counter)
+            </button>
+            <button id="returnBtn" onclick="doCounterReturn()" class="bg-[#adc6ff] text-[#002e6a] font-title-md text-title-md px-6 py-3 rounded-xl hover:scale-[1.02] active:scale-[0.98] transition-all">
+                Return Now (Counter)
+            </button>
+        </div>
+    </div>
+
+    <!-- Success Result -->
+    <div id="successResult" class="glass-panel p-8 rounded-2xl text-center hidden space-y-4">
+        <span class="material-symbols-outlined text-[64px] text-emerald-400">check_circle</span>
+        <h2 class="font-headline-lg text-headline-lg text-on-surface">Action Completed Successfully</h2>
+        <p id="successMsg" class="font-body-lg text-body-lg text-on-surface-variant max-w-md mx-auto"></p>
+        <button onclick="resetCounter()" class="bg-primary text-on-primary font-title-md text-title-md px-6 py-2.5 rounded-xl hover:scale-[1.02] active:scale-[0.98] transition-all">
+            Perform Another Transaction
+        </button>
+    </div>
+</div>
+
 {% endblock %}
 
 {% block extra_js %}
 <script>
-let selectedStudent=null,selectedBook=null,hasHardBlock=false,hasSoftWarning=false;
-function debounce(fn,ms){let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms);};}
+let selectedStudent = null;
+let selectedBook = null;
+let hasHardBlock = false;
+let hasSoftWarning = false;
 
-function showToast(msg,type='success'){
-  const T=document.getElementById('toastMsg'),I=document.getElementById('toastInner'),ic=document.getElementById('toastIcon'),tx=document.getElementById('toastText');
-  const M={success:['rgba(34,197,94,.18)','rgba(34,197,94,.35)','#22c55e','fa-circle-check'],error:['rgba(239,68,68,.18)','rgba(239,68,68,.35)','#ef4444','fa-circle-xmark'],warning:['rgba(245,158,11,.18)','rgba(245,158,11,.35)','#f59e0b','fa-triangle-exclamation'],info:['rgba(59,130,246,.18)','rgba(59,130,246,.35)','#3b82f6','fa-circle-info']};
-  const[bg,b,c,i]=M[type]||M.info;
-  I.style.cssText=`background:${bg};border:1px solid ${b};color:${c};padding:14px 20px;border-radius:12px;font-size:.9rem;backdrop-filter:blur(20px);display:flex;align-items:center;gap:10px;box-shadow:0 8px 32px rgba(0,0,0,.5);`;
-  ic.className=`fa-solid ${i}`;tx.textContent=msg;T.style.display='block';clearTimeout(T._t);T._t=setTimeout(()=>{T.style.display='none';},4500);
-}
-
-function filterPendingList(){
-  const search=document.getElementById('pendingSearch');
-  const q=(search?search.value:'').toLowerCase();
-  document.querySelectorAll('#pendingIssueList .pending-row, #pendingReturnList .pending-row').forEach(r=>{
-    r.style.display=(r.dataset.search||'').toLowerCase().includes(q)?'':'none';
-  });
+function debounce(fn, ms) {
+    let t;
+    return (...a) => {
+        clearTimeout(t);
+        t = setTimeout(() => fn(...a), ms);
+    };
 }
 
-async function confirmIssue(borrowId,userName,bookTitle){
-  const btn=event.target.closest('button');btn.disabled=true;btn.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i>';
-  try{
-    const d=await(await fetch('/admin/confirm-issue',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({borrow_id:borrowId})})).json();
-    if(d.error){showToast('Error: '+d.error,'error');btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-check"></i> Issue';return;}
-    showToast(`Issued "${bookTitle}" to ${userName}. Due: ${d.due_date}`,'success');
-    const row=btn.closest('.pending-row');row.style.transition='opacity .4s';row.style.opacity='0';
-    setTimeout(()=>{row.remove();},400);
-  }catch(e){showToast('Network error.','error');btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-check"></i> Issue';}
+function showToast(msg, type = 'success') {
+    const colors = {
+        success: { bg: 'bg-emerald-500/10', border: 'border-emerald-500/20', text: 'text-emerald-400', icon: 'check_circle' },
+        error: { bg: 'bg-[#93000a]/20', border: 'border-[#93000a]/30', text: 'text-[#ffb4ab]', icon: 'cancel' },
+        warning: { bg: 'bg-yellow-500/10', border: 'border-yellow-500/20', text: 'text-yellow-400', icon: 'warning' },
+        info: { bg: 'bg-blue-500/10', border: 'border-blue-500/20', text: 'text-blue-400', icon: 'info' }
+    };
+    const style = colors[type] || colors.info;
+    const toast = document.createElement('div');
+    toast.className = `fixed bottom-4 right-4 z-[99999] max-w-sm px-4 py-3 rounded-xl border shadow-2xl flex items-center gap-3 transition-all duration-300 transform translate-y-2 opacity-0 ${style.bg} ${style.border} ${style.text}`;
+    toast.innerHTML = `
+        <span class="material-symbols-outlined text-[20px] flex-shrink-0">${style.icon}</span>
+        <span class="text-sm font-medium flex-1">${msg}</span>
+        <button onclick="this.parentElement.remove()" class="text-current opacity-70 hover:opacity-100 transition-opacity">
+            <span class="material-symbols-outlined text-[16px]">close</span>
+        </button>
+    `;
+    document.body.appendChild(toast);
+    setTimeout(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+    }, 10);
+    setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+    }, 4500);
 }
 
-async function confirmReturn(borrowId,userName,bookTitle,fine){
-  const btn=event.target.closest('button');btn.disabled=true;btn.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i>';
-  try{
-    const d=await(await fetch('/admin/confirm-return',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({borrow_id:borrowId})})).json();
-    if(d.error){showToast('Error: '+d.error,'error');btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-rotate-left"></i> Accept Return';return;}
-    showToast(`"${bookTitle}" returned by ${userName}.${fine>0?' Fine: \u20b9'+fine+'.':' No fine.'}`,'success');
-    const row=btn.closest('.pending-row');row.style.transition='opacity .4s';row.style.opacity='0';
-    setTimeout(()=>{row.remove();},400);
-  }catch(e){showToast('Network error.','error');btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-rotate-left"></i> Accept Return';}
+function switchTab(tab) {
+    const issuesTab = document.getElementById('tab-issues');
+    const returnsTab = document.getElementById('tab-returns');
+    const manualTab = document.getElementById('tab-manual');
+    const pendingTableContainer = document.getElementById('pendingTableContainer');
+    const contentIssues = document.getElementById('content-issues');
+    const contentReturns = document.getElementById('content-returns');
+    const contentManual = document.getElementById('content-manual');
+
+    // Reset classes
+    [issuesTab, returnsTab, manualTab].forEach(t => {
+        t.classList.remove('tab-active');
+        t.classList.add('text-on-surface-variant');
+    });
+
+    if (tab === 'manual') {
+        manualTab.classList.add('tab-active');
+        manualTab.classList.remove('text-on-surface-variant');
+        pendingTableContainer.classList.add('hidden');
+        contentManual.classList.remove('hidden');
+    } else {
+        pendingTableContainer.classList.remove('hidden');
+        contentManual.classList.add('hidden');
+        if (tab === 'issues') {
+            issuesTab.classList.add('tab-active');
+            issuesTab.classList.remove('text-on-surface-variant');
+            contentIssues.classList.remove('hidden');
+            contentReturns.classList.add('hidden');
+        } else {
+            returnsTab.classList.add('tab-active');
+            returnsTab.classList.remove('text-on-surface-variant');
+            contentReturns.classList.remove('hidden');
+            contentIssues.classList.add('hidden');
+        }
+    }
 }
 
-const studentInput=document.getElementById('studentSearchInput'),studentDropdown=document.getElementById('studentDropdown');
-const manualStudentInput=document.getElementById('manualStudentSearch');
-const manualStudentDropdown=document.getElementById('manualStudentDropdown');
-studentInput.addEventListener('input',debounce(async()=>{
-  const q=studentInput.value.trim();if(q.length<2){studentDropdown.classList.add('hidden');return;}
-  renderStudentDropdown(await(await fetch(`/api/admin/counter-search-users?q=${encodeURIComponent(q)}`)).json());
-},50));
-if(manualStudentInput){
-  manualStudentInput.addEventListener('input',debounce(async()=>{
-    const q=manualStudentInput.value.trim();
-    if(q.length<2){manualStudentDropdown.classList.add('hidden');return;}
-    const users = await (await fetch(`/api/admin/counter-search-users?q=${encodeURIComponent(q)}`)).json();
-    renderManualStudentDropdown(users);
-  },50));
+function filterPendingList() {
+    const searchStr = document.getElementById('pendingSearch').value.toLowerCase().trim();
+    document.querySelectorAll('.pending-row').forEach(row => {
+        const text = row.getAttribute('data-search') || '';
+        if (text.includes(searchStr)) {
+            row.style.display = 'table-row';
+        } else {
+            row.style.display = 'none';
+        }
+    });
 }
-function renderStudentDropdown(users){
-  studentDropdown.innerHTML=users.length?users.map(u=>`<div class="drop-item" onclick='selectStudent(${JSON.stringify(u).replace(/'/g,"&#39;")})'>${u.profile_image_url?`<img src="${u.profile_image_url}" class="drop-avatar" loading="lazy">`:'<div class="drop-avatar-placeholder"><i class="fa-solid fa-user"></i></div>'}<div><div class="drop-name">${u.name}</div><div class="drop-sub">${u.user_type==='student'?(u.year||'')+' Yr · ':''} ${u.reg_number||u.email}</div></div>${u.is_blacklisted?'<span class="drop-badge unavail">Blacklisted</span>':''}</div>`).join(''):'<div class="drop-item"><span class="drop-sub">No users found</span></div>';
-  studentDropdown.classList.remove('hidden');
+
+// Live Search Dropdowns
+const studentInput = document.getElementById('studentSearchInput');
+const studentDropdown = document.getElementById('studentDropdown');
+const bookInput = document.getElementById('bookSearchInput');
+const bookDropdown = document.getElementById('bookDropdown');
+
+studentInput.addEventListener('input', debounce(async () => {
+    const q = studentInput.value.trim();
+    if (q.length < 2) {
+        studentDropdown.classList.add('hidden');
+        return;
+    }
+    try {
+        const res = await fetch(`/api/admin/counter-search-users?q=${encodeURIComponent(q)}`);
+        const users = await res.json();
+        renderStudentDropdown(users);
+    } catch (e) {
+        showToast('Error searching users', 'error');
+    }
+}, 200));
+
+bookInput.addEventListener('input', debounce(async () => {
+    const q = bookInput.value.trim();
+    if (q.length < 2) {
+        bookDropdown.classList.add('hidden');
+        return;
+    }
+    try {
+        const res = await fetch(`/api/admin/counter-search-books?q=${encodeURIComponent(q)}`);
+        const books = await res.json();
+        renderBookDropdown(books);
+    } catch (e) {
+        showToast('Error searching books', 'error');
+    }
+}, 200));
+
+function renderStudentDropdown(users) {
+    if (!users.length) {
+        studentDropdown.innerHTML = '<div class="p-3 text-body-sm text-outline text-center">No users found</div>';
+    } else {
+        studentDropdown.innerHTML = users.map(u => `
+            <div class="p-3 flex items-center justify-between border-b border-outline-variant/10 hover:bg-surface-container-high/40 cursor-pointer transition-colors" onclick='selectStudent(${JSON.stringify(u).replace(/'/g, "&#39;")})'>
+                <div class="flex items-center gap-3">
+                    ${u.profile_image_url ? `<img src="${u.profile_image_url}" class="w-8 h-8 rounded-full object-cover">` : `<div class="w-8 h-8 rounded-full bg-secondary-container/20 flex items-center justify-center text-secondary font-bold text-xs">${u.name.substring(0, 2).toUpperCase()}</div>`}
+                    <div>
+                        <div class="font-body-sm text-on-surface font-semibold">${u.name}</div>
+                        <div class="text-[12px] text-outline">${u.user_type === 'student' ? `${u.year || ''} Yr · ` : ''}${u.reg_number || u.email}</div>
+                    </div>
+                </div>
+                ${u.is_blacklisted ? `<span class="px-2 py-0.5 rounded bg-error/15 text-error text-[10px] font-semibold">BLACKLISTED</span>` : ''}
+            </div>
+        `).join('');
+    }
+    studentDropdown.classList.remove('hidden');
 }
-function renderManualStudentDropdown(users){
-  manualStudentDropdown.innerHTML=users.length?users.map(u=>`<div class="drop-item" onclick='selectManualStudent(${JSON.stringify(u).replace(/'/g,"&#39;")})'>${u.profile_image_url?`<img src="${u.profile_image_url}" class="drop-avatar" loading="lazy">`:'<div class="drop-avatar-placeholder"><i class="fa-solid fa-user"></i></div>'}<div><div class="drop-name">${u.name}</div><div class="drop-sub">${u.user_type==='student'?(u.year||'')+' Yr · ':''} ${u.reg_number||u.email}</div></div>${u.is_blacklisted?'<span class="drop-badge unavail">Blacklisted</span>':''}</div>`).join(''):'<div class="drop-item"><span class="drop-sub">No users found</span></div>';
-  manualStudentDropdown.classList.remove('hidden');
+
+function renderBookDropdown(books) {
+    if (!books.length) {
+        bookDropdown.innerHTML = '<div class="p-3 text-body-sm text-outline text-center">No books found</div>';
+    } else {
+        bookDropdown.innerHTML = books.map(b => `
+            <div class="p-3 flex items-center justify-between border-b border-outline-variant/10 hover:bg-surface-container-high/40 cursor-pointer transition-colors" onclick='selectBook(${JSON.stringify(b).replace(/'/g, "&#39;")})'>
+                <div class="flex items-center gap-3">
+                    ${b.cover_url ? `<img src="${b.cover_url}" class="w-6 h-8 rounded object-cover">` : `<div class="w-6 h-8 rounded bg-surface-container-highest flex items-center justify-center text-outline"><span class="material-symbols-outlined text-[14px]">menu_book</span></div>`}
+                    <div>
+                        <div class="font-body-sm text-on-surface font-semibold line-clamp-1">${b.title}</div>
+                        <div class="text-[12px] text-outline line-clamp-1">${b.author} · ${b.trade || 'General'}</div>
+                    </div>
+                </div>
+                <span class="px-2 py-0.5 rounded text-[10px] font-semibold ${b.available_quantity > 0 ? 'bg-emerald-500/15 text-emerald-400' : 'bg-error/15 text-error'}">${b.available_quantity} available</span>
+            </div>
+        `).join('');
+    }
+    bookDropdown.classList.remove('hidden');
 }
-function selectStudent(u){
-  selectedStudent=u;studentDropdown.classList.add('hidden');studentInput.value='';
-  document.getElementById('studentPhoto').src=u.profile_image_url||`https://ui-avatars.com/api/?name=${encodeURIComponent(u.name)}&background=2dd4bf&color=fff`;
-  document.getElementById('studentName').textContent=u.name;
-  document.getElementById('studentMeta').innerHTML=`${u.user_type==='teacher'?'&#128105;&#8205;&#127979; Teacher':'&#127891; '+(u.year||'')+' Year'}${u.reg_number?` &middot; <code>${u.reg_number}</code>`:''}<br>Active borrows: <strong>${u.active_borrows}</strong>${u.unpaid_fine>0?` &middot; Fine: <strong style="color:#ef4444">&#8377;${u.unpaid_fine}</strong>`:''}`;
-  const w=document.getElementById('studentWarnings');w.innerHTML='';hasHardBlock=false;hasSoftWarning=false;
-  if(u.is_blacklisted){w.innerHTML+=`<div class="warn-badge red"><i class="fa-solid fa-ban"></i> Blacklisted: ${u.blacklist_reason||'No reason'}</div>`;hasHardBlock=true;}
-  if(!u.is_approved||!u.is_active){w.innerHTML+=`<div class="warn-badge red"><i class="fa-solid fa-circle-xmark"></i> Account not active</div>`;hasHardBlock=true;}
-  if(u.active_borrows>=3&&!hasHardBlock){w.innerHTML+=`<div class="warn-badge orange"><i class="fa-solid fa-triangle-exclamation"></i> ${u.active_borrows} borrows (limit)</div>`;hasSoftWarning=true;}
-  if(u.unpaid_fine>0&&!hasHardBlock){w.innerHTML+=`<div class="warn-badge orange"><i class="fa-solid fa-triangle-exclamation"></i> Unpaid fine &#8377;${u.unpaid_fine}</div>`;hasSoftWarning=true;}
-  
-  document.getElementById('studentCard').classList.remove('hidden');refreshWarningOverride();refreshIssueSection();
-  fetchActiveBorrowsForWalkinReturn(u);
+
+function selectStudent(u) {
+    selectedStudent = u;
+    studentDropdown.classList.add('hidden');
+    studentInput.value = '';
+
+    document.getElementById('studentPhoto').src = u.profile_image_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(u.name)}&background=7c3aed&color=fff`;
+    document.getElementById('studentName').textContent = u.name;
+    document.getElementById('studentMeta').innerHTML = `
+        ${u.user_type === 'teacher' ? '👨‍🏫 Teacher' : `🎓 ${u.year || ''} Year`} · Trade: <code>${u.trade || 'N/A'}</code>${u.reg_number ? ` · Reg: <code>${u.reg_number}</code>` : ''}<br>
+        Active Borrows: <strong>${u.active_borrows}</strong>${u.unpaid_fine > 0 ? ` · Unpaid Fine: <strong class="text-error">₹${u.unpaid_fine}</strong>` : ''}
+    `;
+
+    const warningsContainer = document.getElementById('studentWarnings');
+    warningsContainer.innerHTML = '';
+    hasHardBlock = false;
+    hasSoftWarning = false;
+
+    if (u.is_blacklisted) {
+        warningsContainer.innerHTML += `<span class="px-2.5 py-1 rounded bg-error/15 text-error text-[11px] font-semibold flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">ban</span> Blacklisted: ${u.blacklist_reason || 'No reason'}</span>`;
+        hasHardBlock = true;
+    }
+    if (!u.is_approved || !u.is_active) {
+        warningsContainer.innerHTML += `<span class="px-2.5 py-1 rounded bg-error/15 text-error text-[11px] font-semibold flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">cancel</span> Account Inactive/Unapproved</span>`;
+        hasHardBlock = true;
+    }
+    if (u.active_borrows >= 3 && !hasHardBlock) {
+        warningsContainer.innerHTML += `<span class="px-2.5 py-1 rounded bg-yellow-500/15 text-yellow-400 text-[11px] font-semibold flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">warning</span> Borrow Limit (3) Reached</span>`;
+        hasSoftWarning = true;
+    }
+    if (u.unpaid_fine > 0 && !hasHardBlock) {
+        warningsContainer.innerHTML += `<span class="px-2.5 py-1 rounded bg-yellow-500/15 text-yellow-400 text-[11px] font-semibold flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">warning</span> Unpaid Fine: ₹${u.unpaid_fine}</span>`;
+        hasSoftWarning = true;
+    }
+
+    document.getElementById('studentCard').classList.remove('hidden');
+    refreshWarningOverride();
+    refreshIssueSection();
+    fetchActiveBorrowsForWalkinReturn(u);
 }
-function selectManualStudent(u){
-  selectedStudent=u;manualStudentDropdown.classList.add('hidden');manualStudentInput.value=u.name;
-  fetchActiveBorrowsForWalkinReturn(u);
-  refreshIssueSection();
-}
-function clearStudent(){
-  selectedStudent=null;hasHardBlock=false;hasSoftWarning=false;
-  document.getElementById('studentCard').classList.add('hidden');
-  document.getElementById('studentActiveBorrows').innerHTML='<div class="manual-return-placeholder"></div>';
-  refreshIssueSection();
+
+function clearStudent() {
+    selectedStudent = null;
+    hasHardBlock = false;
+    hasSoftWarning = false;
+    document.getElementById('studentCard').classList.add('hidden');
+    document.getElementById('studentActiveBorrows').innerHTML = '<p class="font-body-sm text-body-sm text-on-surface-variant text-center py-4">Select a student above to view active borrows for manual return.</p>';
+    refreshIssueSection();
 }
 
 async function fetchActiveBorrowsForWalkinReturn(u) {
-  const container = document.getElementById('studentActiveBorrows');
-  container.innerHTML = '<div style="text-align:center;font-size:0.8rem;color:var(--text-muted);"><i class="fa-solid fa-spinner fa-spin"></i> Loading active borrows...</div>';
-  try {
-    const data = await (await fetch('/api/admin/user-active-borrows/' + u.id)).json();
-    if (data.error || !data.length) {
-      container.innerHTML = '<div style="font-size:0.85rem;color:var(--text-muted);background:rgba(255,255,255,0.02);padding:10px;border-radius:8px;text-align:center;border:1px dashed rgba(255,255,255,0.1);">No active borrows available for return.</div>';
-      return;
+    const container = document.getElementById('studentActiveBorrows');
+    container.innerHTML = '<div class="text-center text-body-sm text-outline py-4 flex items-center justify-center gap-2"><span class="material-symbols-outlined animate-spin text-[18px]">sync</span> Loading active borrows...</div>';
+    try {
+        const res = await fetch(`/api/admin/user-active-borrows/${u.id}`);
+        const data = await res.json();
+        if (data.error || !data.length) {
+            container.innerHTML = '<div class="font-body-sm text-body-sm text-outline border border-dashed border-outline-variant/30 rounded-xl p-6 text-center">No active borrows found for this user.</div>';
+            return;
+        }
+        let html = '';
+        data.forEach(b => {
+            const fineBadge = b.fine > 0 ? `<span class="px-2 py-0.5 rounded bg-error/15 text-error text-[10px] font-semibold">Fine: ₹${b.fine}</span>` : '';
+            html += `
+                <div class="flex items-center justify-between gap-4 p-3 bg-surface-container-low border border-outline-variant/20 rounded-xl">
+                    <div class="flex items-center gap-3">
+                        ${b.cover_url ? `<img src="${b.cover_url}" class="w-8 h-12 object-cover rounded">` : `<div class="w-8 h-12 rounded bg-surface-container-highest flex items-center justify-center text-outline"><span class="material-symbols-outlined text-[16px]">menu_book</span></div>`}
+                        <div>
+                            <div class="font-body-sm text-on-surface font-semibold line-clamp-1">${b.book_title}</div>
+                            <div class="text-[12px] text-outline">Due: ${b.due_date} ${fineBadge}</div>
+                        </div>
+                    </div>
+                    <button class="bg-[#adc6ff] text-[#002e6a] px-3 py-1.5 rounded-lg font-label-muted text-label-muted hover:scale-[1.02] active:scale-[0.98] transition-all" onclick="confirmWalkinReturn('${b.id}')">
+                        Return
+                    </button>
+                </div>
+            `;
+        });
+        container.innerHTML = html;
+    } catch (e) {
+        container.innerHTML = '<div class="text-center text-body-sm text-error py-4">Failed to load active borrows.</div>';
     }
-    let html = '<h4 style="margin:0 0 10px;font-size:0.9rem;color:var(--accent);"><i class="fa-solid fa-book-bookmark"></i> Active Borrows</h4>';
-    data.forEach(b => {
-      const fineBadge = b.fine > 0 ? `<span style="background:rgba(239,68,68,0.15);color:#ef4444;padding:2px 6px;border-radius:6px;font-size:0.7rem;margin-left:6px;">Fine: ₹${b.fine}</span>` : '';
-      html += `
-        <div style="display:flex;align-items:center;gap:10px;padding:8px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:8px;margin-bottom:6px;">
-          ${b.cover_url ? `<img src="${b.cover_url}" style="width:28px;height:40px;object-fit:cover;border-radius:4px;">` : `<div style="width:28px;height:40px;background:rgba(255,255,255,0.1);border-radius:4px;display:flex;align-items:center;justify-content:center;"><i class="fa-solid fa-book" style="font-size:0.7rem;"></i></div>`}
-          <div style="flex:1;">
-            <div style="font-size:0.85rem;font-weight:600;color:#fff;">${b.book_title}</div>
-            <div style="font-size:0.75rem;color:var(--text-muted);">Due: ${b.due_date} ${fineBadge}</div>
-          </div>
-          <button class="btn-warning" style="padding:6px 12px;font-size:0.75rem;flex-shrink:0;" onclick="confirmWalkinReturn('${b.id}', '${u.name}', '${b.book_title.replace(/'/g,"\\'").replace(/"/g,"&quot;")}', ${b.fine})">
-            Return Now
-          </button>
-        </div>
-      `;
-    });
-    container.innerHTML = html;
-  } catch (e) {
-    container.innerHTML = '<div style="font-size:0.85rem;color:#ef4444;">Failed to load active borrows.</div>';
-  }
 }
 
-async function confirmWalkinReturn(borrowId, userName, bookTitle, fine) {
-  window.location.href = `/admin/process-return/${encodeURIComponent(borrowId)}`;
+function confirmWalkinReturn(borrowId) {
+    window.location.href = `/admin/process-return/${encodeURIComponent(borrowId)}`;
 }
 
-const bookInput=document.getElementById('bookSearchInput'),bookDropdown=document.getElementById('bookDropdown');
-bookInput.addEventListener('input',debounce(async()=>{
-  const q=bookInput.value.trim();if(q.length<2){bookDropdown.classList.add('hidden');return;}
-  renderBookDropdown(await(await fetch(`/api/admin/counter-search-books?q=${encodeURIComponent(q)}`)).json());
-},50));
-function renderBookDropdown(books){
-  bookDropdown.innerHTML=books.length?books.map(b=>`<div class="drop-item" onclick='selectBook(${JSON.stringify(b).replace(/'/g,"&#39;")})'>${b.cover_url?`<img src="${b.cover_url}" class="drop-cover" loading="lazy">`:'<div class="drop-avatar-placeholder" style="border-radius:4px;width:36px;height:48px"><i class="fa-solid fa-book"></i></div>'}<div><div class="drop-name">${b.title}</div><div class="drop-sub">${b.author} &middot; ${b.trade||'General'}</div></div><span class="drop-badge ${b.available_quantity>0?'avail':'unavail'}">${b.available_quantity} avail</span></div>`).join(''):'<div class="drop-item"><span class="drop-sub">No books found</span></div>';
-  bookDropdown.classList.remove('hidden');
-}
-function selectBook(b){
-  selectedBook=b;bookDropdown.classList.add('hidden');bookInput.value='';
-  document.getElementById('bookCover').src=b.cover_url||'';
-  document.getElementById('bookTitle').textContent=b.title;
-  document.getElementById('bookMeta').innerHTML=`${b.author}<br>${b.trade||'General'} &middot; Sem ${b.semester||'All'}`;
-  const badge=document.getElementById('bookStockBadge');
-  badge.innerHTML=b.available_quantity<=0?'<div class="warn-badge red"><i class="fa-solid fa-ban"></i> OUT OF STOCK</div>':b.available_quantity===1?'<div class="warn-badge orange"><i class="fa-solid fa-triangle-exclamation"></i> Last copy</div>':`<div class="warn-badge" style="background:rgba(34,197,94,.15);color:#22c55e"><i class="fa-solid fa-check"></i> ${b.available_quantity} copies</div>`;
-  document.getElementById('bookCard').classList.remove('hidden');refreshIssueSection();
-}
-function clearBook(){selectedBook=null;document.getElementById('bookCard').classList.add('hidden');refreshIssueSection();}
+function selectBook(b) {
+    selectedBook = b;
+    bookDropdown.classList.add('hidden');
+    bookInput.value = '';
 
-function refreshIssueSection(){
-  const sec=document.getElementById('issueSection');
-  if(!selectedStudent||!selectedBook){sec.classList.add('hidden');return;}
-  sec.classList.remove('hidden');
-  document.getElementById('issueSummaryText').innerHTML=`Issue <strong>${selectedBook.title}</strong> to <strong>${selectedStudent.name}</strong>`;
-  refreshWarningOverride();
-  document.getElementById('issueBtn').disabled=hasHardBlock||selectedBook.available_quantity<=0;
-}
-function refreshWarningOverride(){document.getElementById('warningOverride').classList.toggle('hidden',!(hasSoftWarning&&!hasHardBlock));}
+    document.getElementById('bookCover').src = b.cover_url || '';
+    document.getElementById('bookTitle').textContent = b.title;
+    document.getElementById('bookMeta').innerHTML = `${b.author}<br>${b.trade || 'General'} · Sem ${b.semester || 'All'}`;
 
-async function doCounterIssue(){
-  if(!selectedStudent||!selectedBook)return;
-  if(hasSoftWarning&&!document.getElementById('overrideConfirm').checked){showToast('Please acknowledge the warning first.','warning');return;}
-  const btn=document.getElementById('issueBtn');btn.disabled=true;btn.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Issuing...';
-  try{
-    const d=await(await fetch('/api/admin/counter-issue',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:selectedStudent.id,book_id:selectedBook.id,override:true})})).json();
-    if(d.error){showToast('Error: '+d.error,'error');btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-hand-holding-hand"></i> Issue Now (Counter)';return;}
-    document.getElementById('issueSection').classList.add('hidden');
-    document.getElementById('successMsg').textContent=`${selectedBook.title} issued to ${selectedStudent.name}. Due: ${d.due_date}`;
-    document.getElementById('successResult').classList.remove('hidden');
-  }catch(e){showToast('Network error.','error');btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-hand-holding-hand"></i> Issue Now (Counter)';}
+    const badge = document.getElementById('bookStockBadge');
+    if (b.available_quantity <= 0) {
+        badge.innerHTML = `<span class="px-2.5 py-1 rounded bg-error/15 text-error text-[11px] font-semibold flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">block</span> Out of stock</span>`;
+    } else if (b.available_quantity === 1) {
+        badge.innerHTML = `<span class="px-2.5 py-1 rounded bg-yellow-500/15 text-yellow-400 text-[11px] font-semibold flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">warning</span> Last copy remaining</span>`;
+    } else {
+        badge.innerHTML = `<span class="px-2.5 py-1 rounded bg-emerald-500/15 text-emerald-400 text-[11px] font-semibold flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">check</span> ${b.available_quantity} copies available</span>`;
+    }
+
+    document.getElementById('bookCard').classList.remove('hidden');
+    refreshIssueSection();
 }
 
-async function doCounterReturn(){
-  if(!selectedStudent||!selectedBook)return;
-  const btn=document.getElementById('returnBtn');btn.disabled=true;btn.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Returning...';
-  try{
-    const d=await(await fetch('/api/admin/counter-return',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:selectedStudent.id,book_id:selectedBook.id})})).json();
-    if(d.error){showToast('Error: '+d.error,'error');btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-rotate-left"></i> Return Now (Counter)';return;}
-    showToast(`Returned "${selectedBook.title}" for ${selectedStudent.name}.${d.fine>0?' Fine: \u20b9'+d.fine+'.':' No fine.'}`,'success');
-    document.getElementById('issueSection').classList.add('hidden');
-    fetchActiveBorrowsForWalkinReturn(selectedStudent);
-    btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-rotate-left"></i> Return Now (Counter)';
-  }catch(e){showToast('Network error.','error');btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-rotate-left"></i> Return Now (Counter)';}
+function clearBook() {
+    selectedBook = null;
+    document.getElementById('bookCard').classList.add('hidden');
+    refreshIssueSection();
 }
 
-function resetCounter(){
-  selectedStudent=null;selectedBook=null;hasHardBlock=false;hasSoftWarning=false;
-  ['studentCard','bookCard','issueSection','successResult'].forEach(id=>document.getElementById(id).classList.add('hidden'));
-  document.getElementById('overrideConfirm').checked=false;
-  studentInput.value='';bookInput.value='';
+function refreshIssueSection() {
+    const sec = document.getElementById('issueSection');
+    if (!selectedStudent || !selectedBook) {
+        sec.classList.add('hidden');
+        return;
+    }
+    sec.classList.remove('hidden');
+    document.getElementById('issueSummaryText').innerHTML = `Transaction: <strong>${selectedBook.title}</strong> for student <strong>${selectedStudent.name}</strong>`;
+    refreshWarningOverride();
+
+    const canIssue = !hasHardBlock && selectedBook.available_quantity > 0;
+    document.getElementById('issueBtn').disabled = !canIssue;
+    document.getElementById('issueBtn').classList.toggle('opacity-50', !canIssue);
+    document.getElementById('issueBtn').classList.toggle('cursor-not-allowed', !canIssue);
 }
 
+function refreshWarningOverride() {
+    const override = document.getElementById('warningOverride');
+    override.classList.toggle('hidden', !(hasSoftWarning && !hasHardBlock));
+}
 
-document.addEventListener('click',e=>{
-  if(!e.target.closest('#studentSearchInput')&&!e.target.closest('#studentDropdown'))studentDropdown.classList.add('hidden');
-  if(!e.target.closest('#manualStudentSearch')&&!e.target.closest('#manualStudentDropdown'))manualStudentDropdown.classList.add('hidden');
-  if(!e.target.closest('#bookSearchInput')&&!e.target.closest('#bookDropdown'))bookDropdown.classList.add('hidden');
+async function doCounterIssue() {
+    if (!selectedStudent || !selectedBook) return;
+    if (hasSoftWarning && !document.getElementById('overrideConfirm').checked) {
+        showToast('Please acknowledge the soft warnings to proceed', 'warning');
+        return;
+    }
+    const btn = document.getElementById('issueBtn');
+    const oldText = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = `<span class="flex items-center gap-2 justify-center"><span class="material-symbols-outlined animate-spin text-[18px]">sync</span> Issuing...</span>`;
+    try {
+        const res = await fetch('/api/admin/counter-issue', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ user_id: selectedStudent.id, book_id: selectedBook.id, override: true })
+        });
+        const d = await res.json();
+        if (d.error) {
+            showToast('Error: ' + d.error, 'error');
+            btn.disabled = false;
+            btn.innerHTML = oldText;
+            return;
+        }
+        document.getElementById('issueSection').classList.add('hidden');
+        document.getElementById('successMsg').innerHTML = `Successfully issued <strong>${selectedBook.title}</strong> to <strong>${selectedStudent.name}</strong>.<br>Due date set to: <strong>${d.due_date}</strong>`;
+        document.getElementById('successResult').classList.remove('hidden');
+        showToast('Book issued successfully', 'success');
+    } catch (e) {
+        showToast('Network error, please try again', 'error');
+        btn.disabled = false;
+        btn.innerHTML = oldText;
+    }
+}
+
+async function doCounterReturn() {
+    if (!selectedStudent || !selectedBook) return;
+    const btn = document.getElementById('returnBtn');
+    const oldText = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = `<span class="flex items-center gap-2 justify-center"><span class="material-symbols-outlined animate-spin text-[18px]">sync</span> Returning...</span>`;
+    try {
+        const res = await fetch('/api/admin/counter-return', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ user_id: selectedStudent.id, book_id: selectedBook.id })
+        });
+        const d = await res.json();
+        if (d.error) {
+            showToast('Error: ' + d.error, 'error');
+            btn.disabled = false;
+            btn.innerHTML = oldText;
+            return;
+        }
+        showToast(`Book returned successfully.${d.fine > 0 ? ` Fine calculated: ₹${d.fine}.` : ''}`, 'success');
+        document.getElementById('issueSection').classList.add('hidden');
+        fetchActiveBorrowsForWalkinReturn(selectedStudent);
+        btn.disabled = false;
+        btn.innerHTML = oldText;
+        clearBook();
+    } catch (e) {
+        showToast('Network error, please try again', 'error');
+        btn.disabled = false;
+        btn.innerHTML = oldText;
+    }
+}
+
+function resetCounter() {
+    selectedStudent = null;
+    selectedBook = null;
+    hasHardBlock = false;
+    hasSoftWarning = false;
+    ['studentCard', 'bookCard', 'issueSection', 'successResult'].forEach(id => document.getElementById(id).classList.add('hidden'));
+    document.getElementById('overrideConfirm').checked = false;
+    studentInput.value = '';
+    bookInput.value = '';
+    document.getElementById('studentActiveBorrows').innerHTML = '<p class="font-body-sm text-body-sm text-on-surface-variant text-center py-4">Select a student above to view active borrows for manual return.</p>';
+}
+
+document.addEventListener('click', e => {
+    if (!e.target.closest('#studentSearchInput') && !e.target.closest('#studentDropdown')) studentDropdown.classList.add('hidden');
+    if (!e.target.closest('#bookSearchInput') && !e.target.closest('#bookDropdown')) bookDropdown.classList.add('hidden');
 });
+
 filterPendingList();
 </script>
 {% endblock %}

@@ -1,61 +1,202 @@
-<!--
-Copyright © Sabarna Barik 
+<!DOCTYPE html><html class="dark" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>OTP Verification - MyLibrary</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface": "#0b1322",
+                        "secondary": "#adc6ff",
+                        "primary": "#d2bbff",
+                        "primary-container": "#7c3aed",
+                        "surface-tint": "#d2bbff",
+                        "tertiary-fixed": "#e9ddff",
+                        "surface-container-highest": "#2d3545",
+                        "surface-container": "#18202f",
+                        "surface-variant": "#2d3545",
+                        "outline": "#958da1",
+                        "surface-dim": "#0b1322",
+                        "secondary-fixed-dim": "#adc6ff",
+                        "tertiary": "#d0bcff",
+                        "surface-container-low": "#141c2b",
+                        "on-surface": "#dbe2f8",
+                        "on-tertiary-container": "#ece1ff",
+                        "on-primary-container": "#ede0ff",
+                        "secondary-container": "#0566d9",
+                        "tertiary-container": "#7645e0",
+                        "inverse-primary": "#732ee4",
+                        "surface-container-lowest": "#060e1d",
+                        "on-secondary": "#002e6a",
+                        "on-tertiary-fixed": "#23005c",
+                        "outline-variant": "#4a4455",
+                        "inverse-surface": "#dbe2f8",
+                        "on-error": "#690005",
+                        "secondary-fixed": "#d8e2ff",
+                        "on-background": "#dbe2f8",
+                        "background": "#0b1322",
+                        "on-error-container": "#ffdad6",
+                        "on-secondary-container": "#e6ecff",
+                        "on-primary": "#3f008e",
+                        "tertiary-fixed-dim": "#d0bcff",
+                        "primary-fixed-dim": "#d2bbff",
+                        "error": "#ffb4ab",
+                        "inverse-on-surface": "#293041",
+                        "surface-bright": "#31394a",
+                        "primary-fixed": "#eaddff",
+                        "on-tertiary-fixed-variant": "#5516be",
+                        "on-secondary-fixed": "#001a42",
+                        "on-primary-fixed": "#25005a",
+                        "on-primary-fixed-variant": "#5a00c6",
+                        "on-secondary-fixed-variant": "#004395",
+                        "error-container": "#93000a",
+                        "surface-container-high": "#222a3a",
+                        "on-surface-variant": "#ccc3d8",
+                        "on-tertiary": "#3c0091"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "container-padding": "32px",
+                        "stack-sm": "8px",
+                        "section-gap": "24px",
+                        "stack-md": "16px",
+                        "gutter": "20px"
+                    },
+                    "fontFamily": {
+                        "title-md": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "headline-lg-mobile": ["Inter"],
+                        "headline-xl": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "label-muted": ["Inter"],
+                        "body-lg": ["Inter"]
+                    },
+                    "fontSize": {
+                        "title-md": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                        "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                        "headline-xl": ["40px", {"lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                        "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                        "label-muted": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "500"}],
+                        "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .glow-effect {
+            box-shadow: 0 0 30px rgba(124, 58, 237, 0.12);
+        }
+        .otp-input:focus {
+            border-color: #7c3aed;
+            box-shadow: 0 0 10px rgba(124, 58, 237, 0.3);
+            outline: none;
+        }
+    </style>
+</head>
+<body class="bg-[#050816] text-white font-body-lg min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-[#050816] via-[#050816] to-[#0a1128]">
 
-This code is open-source for **educational and non-commercial purposes only**.
-
-You may:
-- Read, study, and learn from this code.
-- Modify or experiment with it for personal learning.
-
-You may NOT:
-- Claim this code as your own.
-- Use this code in commercial projects or for profit without written permission.
-- Distribute this code as your own work.
-
-If you use or adapt this code, you **must give credit** to the original author: Sabarna Barik
-For commercial use or special permissions, contact: sabarnabarik@gmail.com
-
-# Copyright © 2026 Sabarna Barik
-# Non-commercial use only. Credit required if used.
-
-License:
-This project is open-source for learning only.
-Commercial use is prohibited.
-Credit is required if you use any part of this code.
--->
-
-{% extends 'base_auth.html' %}
-{% block title %}Verify OTP - MyLibrary{% endblock %}
-{% block content %}
-<div class="auth-card">
-  <div class="auth-card-header">
-    <div class="otp-icon"><i class="fa-solid fa-shield-halved"></i></div>
-    <h2>Verify OTP</h2>
-    <p>Enter the 6-digit code sent to <strong>{{ email }}</strong></p>
-  </div>
-  <form method="POST" class="auth-form">
-    <div class="otp-inputs">
-      <input type="text" maxlength="1" class="otp-box" oninput="otpNext(this,0)" onkeydown="otpBack(event,this,0)">
-      <input type="text" maxlength="1" class="otp-box" oninput="otpNext(this,1)" onkeydown="otpBack(event,this,1)">
-      <input type="text" maxlength="1" class="otp-box" oninput="otpNext(this,2)" onkeydown="otpBack(event,this,2)">
-      <input type="text" maxlength="1" class="otp-box" oninput="otpNext(this,3)" onkeydown="otpBack(event,this,3)">
-      <input type="text" maxlength="1" class="otp-box" oninput="otpNext(this,4)" onkeydown="otpBack(event,this,4)">
-      <input type="text" maxlength="1" class="otp-box" oninput="otpNext(this,5)" onkeydown="otpBack(event,this,5)">
-      <input type="hidden" name="otp" id="otpHidden">
+  <!-- Flash Messages -->
+  <div class="absolute top-4 right-4 z-[999] flex flex-col gap-2 w-full max-w-sm">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <div class="px-4 py-3 rounded-xl flex items-center justify-between gap-3 shadow-lg 
+        {% if category == 'success' %}bg-emerald-500/10 border border-emerald-500/20 text-emerald-400
+        {% elif category == 'danger' %}bg-[#93000a]/20 border border-[#93000a]/30 text-[#ffb4ab]
+        {% elif category == 'warning' %}bg-yellow-500/10 border border-yellow-500/20 text-yellow-400
+        {% else %}bg-[#101827] border border-[#1f2937] text-white{% endif %}">
+      <span class="text-sm font-medium">{{ message }}</span>
+      <button onclick="this.parentElement.remove()"
+        class="text-current opacity-70 hover:opacity-100 transition-opacity">
+        <span class="material-symbols-outlined text-sm">close</span>
+      </button>
     </div>
-    <div class="otp-timer"><i class="fa-regular fa-clock"></i> Expires in <span id="otpCountdown">10:00</span></div>
-    <button type="submit" class="btn-auth" onclick="collectOtp()"><i class="fa-solid fa-check-circle"></i> Verify Code</button>
-  </form>
-  <div class="auth-footer">
-    <p>Didn't get the code? <a href="{{ url_for('register') if purpose == 'register' else url_for('forgot_password') }}">Resend</a></p>
+    {% endfor %}
+    {% endwith %}
   </div>
+
+<!-- Ambient Background Effect -->
+<div class="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+<div class="absolute top-[-10%] right-[-5%] w-[40vw] h-[40vw] rounded-full bg-[#7C3AED]/10 blur-[100px]"></div>
+<div class="absolute bottom-[-10%] left-[-5%] w-[30vw] h-[30vw] rounded-full bg-[#3c0091]/10 blur-[100px]"></div>
 </div>
+
+<form method="POST" action="" onsubmit="collectOtp()" class="relative z-10 w-full max-w-[520px] bg-[#101827] rounded-[24px] p-8 md:p-12 glow-effect border border-gray-800 flex flex-col items-center text-center shadow-2xl">
+<!-- Icon Container -->
+<div class="w-16 h-16 rounded-2xl bg-[#1e293b] flex items-center justify-center mb-6 shadow-inner border border-gray-700 relative group">
+<div class="absolute inset-0 bg-[#7C3AED]/20 rounded-2xl blur-md opacity-50 group-hover:opacity-100 transition-opacity duration-300"></div>
+<span class="material-symbols-outlined text-[#7C3AED] text-3xl relative z-10" style="font-variation-settings: 'FILL' 1;">lock</span>
+</div>
+<!-- Typography Stack -->
+<div class="flex flex-col gap-2 mb-8 w-full">
+<h1 class="font-headline-lg text-headline-lg text-white">Verify your email</h1>
+<p class="font-body-lg text-body-lg text-slate-400">
+                We've sent a 6-digit code to<br>
+<span class="text-[#a78bfa] font-medium">{{ email }}</span>
+</p>
+</div>
+<!-- OTP Input Group -->
+<div class="flex gap-2 sm:gap-3 md:gap-4 mb-8 w-full justify-center" id="otp-container">
+<input class="otp-input w-12 h-14 sm:w-14 sm:h-16 bg-[#050816] border border-gray-700 rounded-xl text-center font-headline-lg text-headline-lg text-white transition-all duration-200" maxlength="1" type="text" oninput="otpNext(this,0)" onkeydown="otpBack(event,this,0)">
+<input class="otp-input w-12 h-14 sm:w-14 sm:h-16 bg-[#050816] border border-gray-700 rounded-xl text-center font-headline-lg text-headline-lg text-white transition-all duration-200" maxlength="1" type="text" oninput="otpNext(this,1)" onkeydown="otpBack(event,this,1)">
+<input class="otp-input w-12 h-14 sm:w-14 sm:h-16 bg-[#050816] border border-gray-700 rounded-xl text-center font-headline-lg text-headline-lg text-white transition-all duration-200" maxlength="1" type="text" oninput="otpNext(this,2)" onkeydown="otpBack(event,this,2)">
+<input class="otp-input w-12 h-14 sm:w-14 sm:h-16 bg-[#050816] border border-gray-700 rounded-xl text-center font-headline-lg text-headline-lg text-white transition-all duration-200" maxlength="1" type="text" oninput="otpNext(this,3)" onkeydown="otpBack(event,this,3)">
+<input class="otp-input w-12 h-14 sm:w-14 sm:h-16 bg-[#050816] border border-gray-700 rounded-xl text-center font-headline-lg text-headline-lg text-white transition-all duration-200" maxlength="1" type="text" oninput="otpNext(this,4)" onkeydown="otpBack(event,this,4)">
+<input class="otp-input w-12 h-14 sm:w-14 sm:h-16 bg-[#050816] border border-gray-700 rounded-xl text-center font-headline-lg text-headline-lg text-white transition-all duration-200" maxlength="1" type="text" oninput="otpNext(this,5)" onkeydown="otpBack(event,this,5)">
+<input type="hidden" name="otp" id="otpHidden">
+</div>
+<!-- Resend Action -->
+<div class="font-body-sm text-body-sm text-slate-400 mb-8 flex items-center justify-center gap-1">
+<span>Didn't receive the code?</span>
+<a href="{{ url_for('register') if purpose == 'register' else url_for('forgot_password') }}" class="text-[#a78bfa] hover:text-white transition-colors focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/50 rounded px-1">Resend code</a>
+<span>in <span id="otpCountdown">10:00</span></span>
+</div>
+<!-- Primary Action -->
+<button type="submit" class="w-full bg-[#7C3AED] text-white font-title-md text-title-md py-4 rounded-xl hover:scale-[1.02] hover:bg-[#8b5cf6] transition-all duration-200 shadow-[0_0_15px_rgba(124,58,237,0.5)] focus:outline-none focus:ring-4 focus:ring-[#7C3AED]/50">
+            Verify
+</button>
+</form>
 <script>
-const boxes = document.querySelectorAll('.otp-box');
-function otpNext(el, i) { if (el.value && i < 5) boxes[i+1].focus(); }
-function otpBack(e, el, i) { if (e.key === 'Backspace' && !el.value && i > 0) boxes[i-1].focus(); }
-function collectOtp() { document.getElementById('otpHidden').value = [...boxes].map(b=>b.value).join(''); }
-let t = 600;
-const cd = setInterval(() => { if (t<=0){clearInterval(cd);document.getElementById('otpCountdown').textContent='Expired';return;} const m=Math.floor(t/60),s=t%60; document.getElementById('otpCountdown').textContent=m+':'+(s<10?'0':'')+s; t--; }, 1000);
+    const inputs = document.querySelectorAll('.otp-input');
+    
+    function otpNext(el, i) { 
+        if (el.value && i < 5) inputs[i+1].focus(); 
+    }
+    
+    function otpBack(e, el, i) { 
+        if (e.key === 'Backspace' && !el.value && i > 0) inputs[i-1].focus(); 
+    }
+    
+    function collectOtp() { 
+        document.getElementById('otpHidden').value = Array.from(inputs).map(b => b.value).join(''); 
+    }
+
+    // Focus first empty input on load
+    const firstEmpty = Array.from(inputs).find(input => !input.value);
+    if(firstEmpty) firstEmpty.focus();
+
+    let t = 600;
+    const cd = setInterval(() => { 
+        if (t<=0){
+            clearInterval(cd);
+            document.getElementById('otpCountdown').textContent='Expired';
+            return;
+        } 
+        const m = Math.floor(t/60);
+        const s = t%60; 
+        document.getElementById('otpCountdown').textContent = m + ':' + (s<10?'0':'') + s; 
+        t--; 
+    }, 1000);
 </script>
-{% endblock %}
+</body></html>
