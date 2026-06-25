@@ -109,7 +109,8 @@ cloudinary.config(
     secure=True
 )
 
-MAX_BOOKS    = 3
+MAX_BOOKS_STUDENT = 3
+MAX_BOOKS_TEACHER = 5
 FINE_PER_DAY = 5
 BORROW_DAYS  = 30
 COLLECTION_DEADLINE_MINUTES = 10   # minutes student has to collect book after borrow request
@@ -285,14 +286,17 @@ def approved_required(f):
 @app.context_processor
 def inject_globals():
     user = None
+    max_books = MAX_BOOKS_STUDENT
     if 'user_id' in session:
         try:
             r = supabase.table('users').select('*').eq('id', session['user_id']).execute()
             if r.data:
                 user = r.data[0]
+                if user.get('user_type') == 'teacher':
+                    max_books = MAX_BOOKS_TEACHER
         except:
             pass
-    return dict(current_user=user, max_books=MAX_BOOKS, fine_per_day=FINE_PER_DAY, app_name=APP_NAME)
+    return dict(current_user=user, max_books=max_books, fine_per_day=FINE_PER_DAY, app_name=APP_NAME)
 
 # ═══ AUTH ROUTES ═══
 
@@ -558,8 +562,11 @@ def book_detail(book_id):
 def borrow_book(book_id):
     uid = session['user_id']
     try:
-        if get_user_borrow_count(uid) >= MAX_BOOKS:
-            flash(f'Max borrow limit ({MAX_BOOKS}) reached.', 'danger')
+        user_data = supabase.table('users').select('user_type').eq('id', uid).execute().data[0]
+        max_limit = MAX_BOOKS_TEACHER if user_data.get('user_type') == 'teacher' else MAX_BOOKS_STUDENT
+
+        if get_user_borrow_count(uid) >= max_limit:
+            flash(f'Max borrow limit ({max_limit}) reached.', 'danger')
             return redirect(url_for('book_detail', book_id=book_id))
         bk = supabase.table('books').select('*').eq('id', book_id).execute()
         if not bk.data:
@@ -690,6 +697,20 @@ def cancel_reservation(reservation_id):
     except Exception as e:
         flash(f'Error: {e}', 'danger')
         return redirect(url_for('my_borrows'))
+
+@app.route('/cancel-return/<borrow_id>', methods=['POST'])
+@login_required
+def cancel_return(borrow_id):
+    try:
+        r = supabase.table('borrows').select('*').eq('id', borrow_id).eq('user_id', session['user_id']).execute()
+        if not r.data or r.data[0]['status'] != 'return_pending':
+            flash('Cannot cancel this request.', 'danger')
+            return redirect(url_for('my_borrows'))
+        supabase.table('borrows').update({'status': 'issued', 'return_token': None, 'collection_deadline': None}).eq('id', borrow_id).execute()
+        flash('Return request cancelled.', 'success')
+    except Exception as e:
+        flash(f'Error: {e}', 'danger')
+    return redirect(url_for('my_borrows'))
 @app.route('/return-qr/<borrow_id>')
 @login_required
 def return_qr(borrow_id):
@@ -794,10 +815,19 @@ def helpdesk_api():
     if not message:
         return jsonify({'error': 'Empty'}), 400
     msg = message.lower()
+    
+    user_type = 'student'
+    if 'user_id' in session:
+        try:
+            ud = supabase.table('users').select('user_type').eq('id', session['user_id']).execute().data[0]
+            user_type = ud.get('user_type', 'student')
+        except: pass
+    max_b = MAX_BOOKS_TEACHER if user_type == 'teacher' else MAX_BOOKS_STUDENT
+
     responses = [
         (['hello','hi','hey','hii','helo','namaste','good morning','good afternoon','good evening'], f"Hello! Welcome to {APP_NAME} helpdesk.\n\nI can help you with:\n• How to borrow or return books\n• Fine and due date queries\n• Queue and reservation system\n• Registration and account help\n• Library rules and timings\n• Searching for books\n\nWhat do you need help with?"),
-        (['how to borrow','borrow a book','borrow kaise','how do i borrow','borrow book','want to borrow','kitab kaise lu'], f"To borrow a book:\n1. Go to the Books page\n2. Click on any book\n3. Click Borrow Now\n4. A QR code and token is generated\n5. Go to the library counter\n6. Show your QR code to the librarian\n7. They scan it and hand you the book\n\nYou can borrow up to {MAX_BOOKS} books at a time."),
-        (['borrow limit','how many books','maximum books','max books','kitne books','kitni kitabein'], f"You can borrow a maximum of {MAX_BOOKS} books at one time.\n\nYou must return at least one book before borrowing more once you reach the limit.\n\nCheck your current count in My Borrows."),
+        (['how to borrow','borrow a book','borrow kaise','how do i borrow','borrow book','want to borrow','kitab kaise lu'], f"To borrow a book:\n1. Go to the Books page\n2. Click on any book\n3. Click Borrow Now\n4. A QR code and token is generated\n5. Go to the library counter\n6. Show your QR code to the librarian\n7. They scan it and hand you the book\n\nYou can borrow up to {max_b} books at a time."),
+        (['borrow limit','how many books','maximum books','max books','kitne books','kitni kitabein'], f"You can borrow a maximum of {max_b} books at one time.\n\nYou must return at least one book before borrowing more once you reach the limit.\n\nCheck your current count in My Borrows."),
         (['how to return','return a book','return kaise','book return','return krna','want to return','kitab wapas'], "To return a book:\n1. Go to My Borrows from the menu\n2. Find the issued book\n3. Click the Return button\n4. A Return QR code is generated\n5. Go to the library counter\n6. Show the Return QR to the librarian\n7. They scan it and confirm the return\n\nYour fine (if any) will be shown before you return."),
         (['fine','penalty','late return','overdue','kitna fine','late fee','how much fine','fine kitna','jukrmana'], f"Fine Policy:\n• Loan period: {BORROW_DAYS} days from issue date\n• Fine: Rs.{FINE_PER_DAY} per day after the due date\n• Fine is calculated automatically\n• Check your fine in My Borrows\n• Pay fine at the library counter when returning"),
         (['due date','when to return','return date','return by','last date','kab return','due kab hai'], f"Your due date is {BORROW_DAYS} days from when the librarian issued the book.\n\nSee your exact due date in:\n• My Borrows page\n• The email sent when book was issued\n• Your Borrow QR page\n\nFine of Rs.{FINE_PER_DAY}/day applies after the due date."),
@@ -810,7 +840,7 @@ def helpdesk_api():
         (['forgot password','reset password','change password','password bhool gaya','lost password','password nahi pata'], "To reset your password:\n1. Go to the Login page\n2. Click Forgot Password\n3. Enter your registered email\n4. Check your email for the OTP\n5. Enter the OTP\n6. Set your new password\n\nPassword must have: 8+ chars, uppercase, number, special character."),
         (['search','find book','how to search','search kaise','book dhundna','look for book'], "To search for a book:\n1. Go to the Books page\n2. Type in the search bar (title, author, or trade)\n3. Search works even with spelling mistakes\n4. Use the Trade filter for your branch\n5. Use the Semester filter\n6. Click the microphone for voice search"),
         (['semester','trade','branch','cse','ece','mechanical','electrical','civil','electronics','computer science'], "Books are organized by Trade and Semester.\n\nTo find books for your branch:\n1. Go to the Books page\n2. Type your trade name (e.g. Computer Science)\n3. OR use the Trade filter dropdown\n4. Combine with Semester filter\n\nWorks for: CSE, ECE, Mechanical, Electrical, Civil, Electronics etc."),
-        (['rules','policy','niyam','library policy','guidelines','regulations'], f"Library Rules:\n\n• Maximum {MAX_BOOKS} books at one time\n• Loan period: {BORROW_DAYS} days\n• Fine: Rs.{FINE_PER_DAY} per day for overdue books\n• Email OTP verification required\n• Admin approval required before first login\n• Profile photo required at registration\n• Books must be returned in good condition\n• Lost books must be reported immediately"),
+        (['rules','policy','niyam','library policy','guidelines','regulations'], f"Library Rules:\n\n• Maximum {max_b} books at one time\n• Loan period: {BORROW_DAYS} days\n• Fine: Rs.{FINE_PER_DAY} per day for overdue books\n• Email OTP verification required\n• Admin approval required before first login\n• Profile photo required at registration\n• Books must be returned in good condition\n• Lost books must be reported immediately"),
         (['hours','timing','time','open','close','kab khulta','library time','working hours','library band'], "Library Hours:\n\nMonday to Saturday: 9:00 AM to 5:00 PM\nSunday: Closed\nPublic Holidays: Closed\n\nArrive before 4:30 PM for counter transactions."),
         (['contact','librarian','support','who to contact','kahan milenge'], "To contact the librarian:\n\n• Visit the library counter\n• Hours: Monday to Saturday, 9 AM to 5 PM\n\nFor account issues like password or registration, use the Forgot Password option on the login page."),
         (['book not issued','scan not working','counter problem','qr not scanning'], "If the QR is not scanning:\n\n1. Show the token code (BORROW-XXXXXXXX) instead\n2. The librarian can enter it manually in the admin panel\n3. Increase your screen brightness\n4. If the problem continues, ask the librarian to check directly"),

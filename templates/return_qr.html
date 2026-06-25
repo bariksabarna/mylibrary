@@ -49,11 +49,16 @@
     <div class="luminous-accent bottom-20 right-1/4 pointer-events-none"></div>
     
     <!-- Back Navigation -->
-    <div class="col-span-12 mb-6">
+    <div class="col-span-12 mb-6 flex justify-between items-center">
         <a href="{{ url_for('my_borrows') }}" class="inline-flex items-center gap-2 text-on-surface-variant hover:text-primary transition-all group no-underline">
             <span class="material-symbols-outlined group-hover:-translate-x-1 transition-transform">arrow_back</span>
             <span class="font-title-md text-title-md">Back to My Borrows</span>
         </a>
+        <form action="{{ url_for('cancel_return', borrow_id=borrow.id) }}" method="POST" onsubmit="return confirm('Are you sure you want to cancel this return request?');">
+            <button type="submit" class="py-2 px-4 bg-error/20 text-error font-title-md text-title-md rounded-xl hover:scale-[1.02] transition-all duration-200 text-center border border-error/30">
+                Cancel Return
+            </button>
+        </form>
     </div>
 
     <!-- Left Column: Details -->

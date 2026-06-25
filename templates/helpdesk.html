@@ -211,9 +211,9 @@
             text: "Borrow period details:",
             answer: `
                 <ul>
-                    <li>Standard borrow period: <strong>14 days</strong>.</li>
+                    <li>Standard borrow period: <strong>30 days</strong>.</li>
                     <li>You will receive an <strong>email reminder</strong> 2 days before due date.</li>
-                    <li>After due date, a fine of <strong>₹2 per day</strong> is charged.</li>
+                    <li>After due date, a fine of <strong>₹5 per day</strong> is charged.</li>
                     <li>Renewals are not currently supported — please return and re-borrow.</li>
                 </ul>`,
             choices: [
@@ -228,7 +228,7 @@
                     <li>Click <strong>"Join Queue"</strong> on any unavailable book.</li>
                     <li>You'll be added to an automatic <strong>waiting list</strong>.</li>
                     <li>When the book is returned, the <strong>next person</strong> in queue gets notified.</li>
-                    <li>You then have <strong>48 hours</strong> to collect the book.</li>
+                    <li>You then have to genarate <strong>QR code</strong> to collect the book.</li>
                 </ul>`,
             choices: [
                 { label: 'More about Queue System', icon: 'list_alt', next: 'queue' },
@@ -265,7 +265,7 @@
             text: "Lost or damaged book policy:",
             answer: `
                 <ul>
-                    <li>Report immediately to library staff or email <strong>library@mylibrary.edu</strong>.</li>
+                    <li>Report immediately to library staff or email <strong>mylibrary@gmail.com</strong>.</li>
                     <li>You will be charged the <strong>replacement cost</strong> of the book.</li>
                     <li>Damaged books are assessed individually by the librarian.</li>
                     <li>Until resolved, borrowing privileges may be <strong>suspended</strong>.</li>
@@ -291,10 +291,8 @@
             text: "Late return fine policy:",
             answer: `
                 <ul>
-                    <li>Fine rate: <strong>₹2 per day</strong> after the due date.</li>
+                    <li>Fine rate: <strong>₹5 per day</strong> after the due date.</li>
                     <li>Fines are calculated automatically starting midnight on the due date.</li>
-                    <li>Maximum fine cap: <strong>₹100 per book</strong>.</li>
-                    <li>You <strong>cannot borrow new books</strong> while fines are outstanding.</li>
                 </ul>`,
             choices: [
                 { label: 'How do I pay fines?', icon: 'credit_card', next: 'fines_pay' },
@@ -305,10 +303,8 @@
             text: "How to pay fines:",
             answer: `
                 <ul>
-                    <li>Visit the library counter with your <strong>Library Card QR</strong>.</li>
-                    <li>Staff will confirm the outstanding amount and accept <strong>cash or UPI</strong> payment.</li>
-                    <li>After payment, your borrowing privileges are restored immediately.</li>
-                    <li>A receipt will be emailed to your registered email address.</li>
+                    <li>Visit the library counter with your <strong>return QR</strong>.</li>
+                    <li>Staff will confirm the outstanding amount and accept <strong>cash</strong> payment.</li>
                 </ul>`,
             choices: [
                 { label: 'Can fines be waived?', icon: 'volunteer_activism', next: 'fines_waiver' },
@@ -321,7 +317,7 @@
                 <ul>
                     <li>Waivers are granted at the <strong>librarian's discretion</strong>.</li>
                     <li>Valid reasons: medical emergency, system error, or natural calamity.</li>
-                    <li>Submit a written request to <strong>library@mylibrary.edu</strong> with supporting documents.</li>
+                    <li>Submit a written request to <strong>mylibrary@gmail.com</strong> with supporting documents.</li>
                     <li>Decision is usually communicated within <strong>3 working days</strong>.</li>
                 </ul>`,
             choices: [
@@ -334,7 +330,7 @@
             answer: `
                 <ul>
                     <li>Go to <strong>My Borrows</strong> — each overdue book shows the accrued fine.</li>
-                    <li>Your <strong>Library Card</strong> page also shows total outstanding dues.</li>
+                    <li>check your <strong>mail</strong> a mail is sent daily to return the book with fine amount.</li>
                     <li>Fines update at midnight automatically.</li>
                 </ul>`,
             choices: [
@@ -373,10 +369,8 @@
             text: "How to update your profile:",
             answer: `
                 <ul>
-                    <li>Go to your <strong>Library Card</strong> page.</li>
-                    <li>Click <strong>"Edit Profile"</strong> to update your name, department, or photo.</li>
-                    <li>Profile photo can be uploaded (max 2 MB, JPG/PNG).</li>
-                    <li>Changes are saved immediately upon submission.</li>
+                    <li>There is no option to update your profile directly.</li>
+                    <li>contact <strong>"admin or librarian"</strong> to update your name, department, or photo.</li>
                 </ul>`,
             choices: [
                 { label: 'Back to Account menu', icon: 'arrow_back', next: 'account' }
@@ -401,7 +395,7 @@
             answer: `
                 <ul>
                     <li>Account deletion is handled by the library admin.</li>
-                    <li>Email a request to <strong>library@mylibrary.edu</strong> from your registered email.</li>
+                    <li>Email a request to <strong>mylibrary@gmail.com</strong> from your registered email.</li>
                     <li>All borrowed books must be returned and fines cleared before deletion.</li>
                     <li>Processing takes up to <strong>5 working days</strong>.</li>
                 </ul>`,
@@ -428,7 +422,7 @@
                     <li>When a book is unavailable, click <strong>"Join Queue"</strong>.</li>
                     <li>Requests are processed in <strong>first-come, first-served</strong> order.</li>
                     <li>When the book becomes available, the <strong>first person</strong> in queue is notified by email.</li>
-                    <li>You have <strong>48 hours</strong> to collect; after that, your slot passes to the next person.</li>
+                    <li>You have to  <strong>generate QR code</strong> to collect the book.</li>
                 </ul>`,
             choices: [
                 { label: 'Check my queue position', icon: 'leaderboard', next: 'queue_pos' },
@@ -476,8 +470,8 @@
             text: "Library opening hours:",
             answer: `
                 <ul>
-                    <li>🕗 <strong>Monday – Friday:</strong> 8:00 AM – 8:00 PM</li>
-                    <li>🕗 <strong>Saturday:</strong> 9:00 AM – 5:00 PM</li>
+                    <li>🕗 <strong>Monday – Friday:</strong> 10:00 AM – 5:00 PM</li>
+                    <li>🕗 <strong>Saturday:</strong> 10:00 AM – 1:00 PM</li>
                     <li>🔴 <strong>Sunday &amp; Public Holidays:</strong> Closed</li>
                     <li>Online borrowing/queuing is available <strong>24/7</strong> via this portal.</li>
                 </ul>`,
@@ -492,7 +486,7 @@
                 <ul>
                     <li>📵 Maintain <strong>silence</strong> in reading areas.</li>
                     <li>🍔 No food or drinks inside the library.</li>
-                    <li>🪪 Always carry your <strong>Library Card</strong> when visiting.</li>
+                    <li>🪪 Always carry your <strong>Digital Library Card</strong> when visiting.</li>
                     <li>📚 Handle books with care — do not write in or fold pages.</li>
                     <li>🔁 Return books on time to avoid fines.</li>
                     <li>📱 Phones must be on <strong>silent mode</strong>.</li>
@@ -531,7 +525,7 @@
             text: "What is the Library Card used for?",
             answer: `
                 <ul>
-                    <li>Your <strong>Library Card</strong> is your digital identity for the library.</li>
+                    <li>Your <strong>Digital Library Card</strong> is your digital identity for the library.</li>
                     <li>It contains a <strong>QR code</strong> that staff scan during borrowing and returning.</li>
                     <li>It displays your borrow history, active books, and outstanding fines.</li>
                     <li>Always show it when entering the library or collecting books.</li>
@@ -542,7 +536,7 @@
             ]
         },
         card_view: {
-            text: "How to view your Library Card:",
+            text: "How to view your Digital Library Card:",
             answer: `
                 <ul>
                     <li>Click <strong>"My Profile"</strong> in the top menu.</li>
@@ -574,7 +568,7 @@
             answer: `
                 <ul>
                     <li>📧 <strong>Email:</strong> mylibrary@gmail.com</li>
-                    <li>📞 <strong>Phone:</strong> +91 984563210 (Mon–Sat, 9 AM–5 PM)</li>
+                    <li>📞 <strong>Phone:</strong> +91 1234567890 (Mon–Sat, 10 AM–5 PM)</li>
                     <li>📍 <strong>In Person:</strong> Ground Floor, Main Academic Block</li>
                     <li>⏱️ Emails are typically responded to within <strong>24 hours</strong>.</li>
                 </ul>`,

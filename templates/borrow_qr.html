@@ -75,6 +75,11 @@
                 <a href="{{ url_for('my_borrows') }}" class="flex-1 py-3 px-6 bg-primary-container text-on-primary-container font-title-md text-title-md rounded-xl hover:scale-[1.02] transition-all duration-200 text-center no-underline hover:text-white">
                     Back to Borrows
                 </a>
+                <form action="{{ url_for('cancel_borrow', borrow_id=borrow.id) }}" method="POST" class="flex-1" onsubmit="return confirm('Are you sure you want to cancel this borrow request?');">
+                    <button type="submit" class="w-full h-full py-3 px-6 bg-error/20 text-error font-title-md text-title-md rounded-xl hover:scale-[1.02] transition-all duration-200 text-center border border-error/30">
+                        Cancel Request
+                    </button>
+                </form>
             </div>
         </div>
         
